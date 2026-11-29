@@ -223,7 +223,7 @@ export class AgentMessage {
   // Autofix (self-healing) audit. A healed request is recorded as TWO rows:
   // the failed original (status='auto_fixed') and the successful retry
   // (status='ok'), both sharing `autofix_group_id`. `autofix_role` distinguishes
-  // them; `autofix_operations` holds the Phoenix edits that fixed it.
+  // them; `autofix_operations` holds the Autofix edits that fixed it.
   @Column('boolean', { default: false })
   autofix_applied!: boolean;
 
@@ -237,13 +237,13 @@ export class AgentMessage {
   @Column('varchar', { nullable: true })
   autofix_role!: string | null;
 
-  // The deterministic edits Phoenix applied to heal the request (e.g.
+  // The deterministic edits Autofix applied to heal the request (e.g.
   // rename_param max_tokens -> max_output_tokens). Typed `object` (like
   // request_params) so TypeORM's deep-partial insert type stays simple.
   @Column('jsonb', { nullable: true })
   autofix_operations!: object | null;
 
-  // Phoenix's decision behind this attempt ({ status, issueId, patchId,
+  // Autofix's decision behind this attempt ({ status, issueId, patchId,
   // healAttemptId, explanation }). Keep the physical legacy column name so
   // replicas from the previous release can keep writing during a rolling deploy.
   @Column('jsonb', { name: 'autofix_phoenix', nullable: true })

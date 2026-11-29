@@ -586,7 +586,7 @@ export class ProxyController {
   }
 
   /**
-   * Phoenix replays a provider-native model while naming the original route in
+   * Autofix replays a provider-native model while naming the original route in
    * headers. Keep Manifest's public `-subscription` syntax inside Manifest: the
    * original body remains provider-native and only the routing view is encoded.
    */
@@ -634,7 +634,7 @@ export class ProxyController {
         sessionKey,
         callerAttribution,
         requestHeaders,
-        // A failed heal attempt still stamps its Phoenix audit on the M row.
+        // A failed heal attempt still stamps its Autofix audit on the M row.
         autofix,
         attempt: meta.attempt,
         durationMs,

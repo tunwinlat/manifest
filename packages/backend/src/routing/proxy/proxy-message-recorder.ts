@@ -47,9 +47,9 @@ import { normalizeProviderErrorForStorage } from './proxy-error-sanitizer';
 export const FAILED_WITHOUT_MESSAGE = 'Request failed without an error message.';
 
 /**
- * Phoenix's decision metadata for a healed row: its issue/patch/heal-attempt ids
+ * Autofix's decision metadata for a healed row: its issue/patch/heal-attempt ids
  * plus the human-readable "why" ({@link AutofixChainEntry.explanation}). Null when
- * the entry carries none (e.g. the heal call never reached Phoenix).
+ * the entry carries none (e.g. the heal call never reached Autofix).
  */
 function buildAutofixDecision(entry: AutofixChainEntry | undefined): object | null {
   if (!entry) return null;
@@ -70,7 +70,7 @@ function buildAutofixDecision(entry: AutofixChainEntry | undefined): object | nu
 }
 
 /**
- * Autofix audit for every Phoenix decision, plus linked-flow columns only when
+ * Autofix audit for every Autofix decision, plus linked-flow columns only when
  * Manifest actually sent a patched retry.
  */
 function autofixColumns(
@@ -1073,7 +1073,7 @@ export class ProxyMessageRecorder implements OnModuleDestroy {
           header_tier_id: headerTierId ?? null,
           header_tier_name: headerTierName ?? null,
           header_tier_color: headerTierColor ?? null,
-          // Autofix audit for a fallback hop Phoenix was consulted on, so a
+          // Autofix audit for a fallback hop Autofix was consulted on, so a
           // recovered hop keeps its issue/patch/operations like a healed primary.
           ...autofixColumns(f.autofix, f.autofixRole ?? 'original'),
         }),
@@ -1277,7 +1277,7 @@ export class ProxyMessageRecorder implements OnModuleDestroy {
       header_tier_name: headerTierName ?? null,
       header_tier_color: headerTierColor ?? null,
       // A healed fallback's winning attempt is the Autofix retry: stamp the
-      // group, role, operations, and Phoenix decision so it links to the
+      // group, role, operations, and Autofix decision so it links to the
       // original hop recorded in recordFailedFallbacks. Only the fallback's own
       // record qualifies — an ordinary fallback success must not inherit the
       // primary's Autofix retry metadata.

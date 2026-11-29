@@ -55,7 +55,7 @@ export interface MessageDetailResponse {
     autofix_applied: boolean;
     autofix_role: string | null;
     autofix_operations: RepairOperation[] | null;
-    /** Phoenix's decision behind this provider attempt. */
+    /** Autofix's decision behind this provider attempt. */
     autofix_decision: {
       status: string | null;
       issueId: string | null;

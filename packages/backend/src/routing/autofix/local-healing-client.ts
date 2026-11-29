@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { v4 as uuid } from 'uuid';
 import type { HealingClient, HealingRequestContext } from './healing-client';
-import type { ConfirmResponse, HealOutcome, HealRequest, HealResponse } from './healing.types';
+import type { HealRequest, HealResponse } from './healing.types';
 
 /** Provider-reported parameter renames that can be retried locally. */
 export const PARAMETER_RENAMES: Record<string, string> = {
@@ -38,18 +38,5 @@ export class LocalHealingClient implements HealingClient {
     }
 
     return Promise.resolve({ status: 'no_patch', issueId });
-  }
-
-  reportOutcome(
-    healAttemptId: string,
-    outcome: HealOutcome,
-    _context: HealingRequestContext,
-  ): Promise<ConfirmResponse | null> {
-    const succeeded = outcome.retryStatusCode < 400;
-    return Promise.resolve({
-      healAttemptId,
-      status: succeeded ? 'succeeded' : 'failed',
-      issueStatus: 'unverified',
-    });
   }
 }

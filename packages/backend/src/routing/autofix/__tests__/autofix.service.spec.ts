@@ -25,14 +25,11 @@ function makeForward(body: string, status: number): ForwardResult {
 
 type HealingClientMock = {
   heal: jest.Mock<Promise<HealResponse>, [unknown, unknown?]>;
-  reportOutcome: jest.Mock;
 };
 
 function makeHealingClient(): HealingClientMock {
   return {
     heal: jest.fn(),
-    // A landed report (null means "didn't reach Phoenix" and triggers resends).
-    reportOutcome: jest.fn().mockResolvedValue({ healAttemptId: 'heal-1', status: 'succeeded' }),
   };
 }
 
@@ -518,7 +515,7 @@ describe('AutofixService', () => {
       expect(client.heal.mock.calls[0][1]).toEqual({ harness: 'other' });
     });
 
-    it('heals on the patched retry, reports the cleared retry, and records the chain', async () => {
+    it('heals on the patched retry and records the chain', async () => {
       const client = makeHealingClient();
       const heal = patchedHeal();
       client.heal.mockResolvedValue(heal);
@@ -540,16 +537,6 @@ describe('AutofixService', () => {
       // reforward called once with Phoenix's healedBody.
       expect(reforward).toHaveBeenCalledTimes(1);
       expect(reforward).toHaveBeenCalledWith(heal.healedBody);
-
-      // reportOutcome called once with the cleared 2xx retry status and no error.
-      expect(client.reportOutcome).toHaveBeenCalledTimes(1);
-      expect(client.reportOutcome).toHaveBeenCalledWith(
-        'heal-1',
-        { retryStatusCode: 200 },
-        { harness: 'other' },
-      );
-      // The success report carries no `error` key.
-      expect(client.reportOutcome.mock.calls[0][1]).not.toHaveProperty('error');
 
       // Chain: original entry (attempt 0, with error + decision + patch_worked)
       // followed by the terminal autofix success entry (attempt 1, status 200, no error).
@@ -734,7 +721,6 @@ describe('AutofixService', () => {
 
       expect(result!.record.outcome).toBe('unfixable');
       expect(reforward).not.toHaveBeenCalled();
-      expect(client.reportOutcome).not.toHaveBeenCalled();
 
       // The returned forward is the rebuilt original — still readable.
       expect(result!.forward.response.status).toBe(422);
@@ -763,7 +749,6 @@ describe('AutofixService', () => {
 
       expect(result!.record.outcome).toBe('resolving');
       expect(reforward).not.toHaveBeenCalled();
-      expect(client.reportOutcome).not.toHaveBeenCalled();
     });
 
     it('patched but healedBody missing → unfixable', async () => {
@@ -777,7 +762,6 @@ describe('AutofixService', () => {
 
       expect(result!.record.outcome).toBe('unfixable');
       expect(reforward).not.toHaveBeenCalled();
-      expect(client.reportOutcome).not.toHaveBeenCalled();
     });
 
     it('patched but healAttemptId missing → unfixable', async () => {
@@ -816,17 +800,6 @@ describe('AutofixService', () => {
       // Exactly one heal + one reforward — there is no retry budget.
       expect(client.heal).toHaveBeenCalledTimes(1);
       expect(reforward).toHaveBeenCalledTimes(1);
-      // The single failed retry is reported to Phoenix with its status + error.
-      expect(client.reportOutcome).toHaveBeenCalledTimes(1);
-      expect(client.reportOutcome).toHaveBeenCalledWith(
-        'heal-1',
-        {
-          retryStatusCode: 400,
-          error: { message: 'still-broken', type: null, param: null, code: 'dup' },
-        },
-        { harness: 'other' },
-      );
-
       // The original is linked to the distinct failed retry that Phoenix produced.
       expect(result!.record.chain).toHaveLength(2);
       expect(result!.record.chain[0].patch_worked).toBe(false);
@@ -866,7 +839,6 @@ describe('AutofixService', () => {
 
       expect(result!.record.outcome).toBe('exhausted');
       expect(reforward).not.toHaveBeenCalled();
-      expect(client.reportOutcome).not.toHaveBeenCalled();
 
       // Returns the rebuilt original error.
       expect(result!.forward.response.status).toBe(400);
@@ -985,86 +957,6 @@ describe('AutofixService', () => {
   });
 
   // -------------------------------------------------------------------------
-  // reportOutcome — fire-and-forget error handling
-  // -------------------------------------------------------------------------
-  describe('reportOutcome fire-and-forget', () => {
-    afterEach(() => {
-      jest.useRealTimers();
-    });
-
-    it('does not throw out of maybeHeal when reportOutcome rejects, and resends', async () => {
-      jest.useFakeTimers();
-      const client = makeHealingClient();
-      client.heal.mockResolvedValue(patchedHeal());
-      client.reportOutcome.mockRejectedValueOnce(new Error('report exploded'));
-      const reforward = jest.fn().mockResolvedValue(makeForward('{"ok":true}', 200));
-      const { repo } = makeAgentRepo(() => ({ autofix_enabled: true }));
-      // Silence the expected "reportOutcome ... failed" warning from the catch.
-      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-      const service = makeService({ client: client as unknown as HealingClient, repo });
-
-      // Should resolve normally (the delivery loop handles the rejection).
-      const result = await service.maybeHeal(makeParams({ reforward }));
-      expect(result!.record.outcome).toBe('healed');
-
-      // Let the fire-and-forget catch run; must not surface as an unhandled rejection.
-      await jest.advanceTimersByTimeAsync(0);
-      expect(client.reportOutcome).toHaveBeenCalledWith(
-        'heal-1',
-        { retryStatusCode: 200 },
-        { harness: 'other' },
-      );
-
-      // The rejected send is retried after the first resend delay and lands.
-      await jest.advanceTimersByTimeAsync(1_000);
-      expect(client.reportOutcome).toHaveBeenCalledTimes(2);
-    });
-
-    it('resends a report the healer dropped, then stops once it lands', async () => {
-      jest.useFakeTimers();
-      const client = makeHealingClient();
-      client.heal.mockResolvedValue(patchedHeal());
-      // null = the PATCH did not land (transport failure or non-2xx).
-      client.reportOutcome
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ healAttemptId: 'heal-1', status: 'succeeded' });
-      const reforward = jest.fn().mockResolvedValue(makeForward('{"ok":true}', 200));
-      const { repo } = makeAgentRepo(() => ({ autofix_enabled: true }));
-      const service = makeService({ client: client as unknown as HealingClient, repo });
-
-      await service.maybeHeal(makeParams({ reforward }));
-      expect(client.reportOutcome).toHaveBeenCalledTimes(1);
-
-      await jest.advanceTimersByTimeAsync(1_000);
-      expect(client.reportOutcome).toHaveBeenCalledTimes(2);
-
-      // Landed on the second send — the schedule stops, no further resends.
-      await jest.advanceTimersByTimeAsync(60_000);
-      expect(client.reportOutcome).toHaveBeenCalledTimes(2);
-    });
-
-    it('gives up once the resend schedule is exhausted', async () => {
-      jest.useFakeTimers();
-      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-      const client = makeHealingClient();
-      client.heal.mockResolvedValue(patchedHeal());
-      client.reportOutcome.mockResolvedValue(null);
-      const reforward = jest.fn().mockResolvedValue(makeForward('{"ok":true}', 200));
-      const { repo } = makeAgentRepo(() => ({ autofix_enabled: true }));
-      const service = makeService({ client: client as unknown as HealingClient, repo });
-
-      await service.maybeHeal(makeParams({ reforward }));
-      await jest.advanceTimersByTimeAsync(1_000);
-      await jest.advanceTimersByTimeAsync(5_000);
-      await jest.advanceTimersByTimeAsync(60_000);
-
-      // Initial send + one resend per schedule slot, then a loud give-up.
-      expect(client.reportOutcome).toHaveBeenCalledTimes(3);
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('giving up after 3 sends'));
-    });
-  });
-
-  // -------------------------------------------------------------------------
   // maybeHeal — graceful degradation (H1): never turn a provider 4xx into a 500
   // -------------------------------------------------------------------------
   describe('maybeHeal graceful degradation', () => {
@@ -1104,21 +996,6 @@ describe('AutofixService', () => {
       expect(result!.record.chain[0].issue_id).toBe('issue-1');
       expect(result!.record.chain[0].patch_worked).toBe(false);
       expect(typeof result!.record.groupId).toBe('string');
-
-      // The evidence loop still closes: a dead retry has no provider status to
-      // send, so the death is reported as a synthetic 499 — otherwise the served
-      // attempt dangles `pending` until Phoenix's sweeper expires it.
-      expect(client.reportOutcome).toHaveBeenCalledWith(
-        'heal-1',
-        {
-          retryStatusCode: 499,
-          error: {
-            message: 'patched retry never completed: socket hang up',
-            type: 'retry_not_completed',
-          },
-        },
-        { harness: 'other' },
-      );
 
       // The returned forward is the rebuilt original — still readable downstream.
       expect(result!.forward.response.status).toBe(400);

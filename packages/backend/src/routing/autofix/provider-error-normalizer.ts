@@ -11,7 +11,7 @@ function coerceString(value: unknown): string | null {
 /**
  * Like {@link coerceString} but scrubs secrets from the result. Every string
  * lifted off the upstream error body (`type`/`param`/`code`, not just `message`)
- * is shipped to Phoenix, so a provider that echoes a key in any of them must not
+ * is shipped to Autofix, so a provider that echoes a key in any of them must not
  * leak it.
  */
 function coerceScrubbed(value: unknown): string | null {
@@ -21,7 +21,7 @@ function coerceScrubbed(value: unknown): string | null {
 
 /**
  * Turn a raw upstream error body (the text of a 4xx provider response) into the
- * normalised `{ message, type, param, code }` shape Phoenix fingerprints on.
+ * normalised `{ message, type, param, code }` shape Autofix fingerprints on.
  *
  * Handles the OpenAI-compatible envelope (`{ error: { message, type, param,
  * code } }`), a flat `{ message, ... }` body, a bare `{ error: "…" }` string, a
@@ -59,7 +59,7 @@ export function normalizeProviderError(rawBody: string): RepairProviderError {
   };
 }
 
-/** Cap on the dimension fields, mirroring the bound Phoenix's wire schema enforces. */
+/** Cap on the dimension fields, mirroring the bound Autofix's wire schema enforces. */
 const MAX_FIELD_LENGTH = 1024;
 
 /** The same error stripped of its dimensions — the fallback when they don't fit. */
@@ -85,7 +85,7 @@ function envelopeOf(error: RepairProviderError, message: string): string {
  * `agent_messages.error_message` already holds.
  *
  * Autofix rows used to persist `error.message` alone, silently dropping `type`, `param`
- * and `code`. Those are exactly the dimensions Phoenix fingerprints on, so a downstream
+ * and `code`. Those are exactly the dimensions Autofix fingerprints on, so a downstream
  * re-ingest of such a row (Peacock's historical scrape) landed on a *different* issue than
  * the live `/heal` that had already reported the same failure — one error, two issues,
  * split occurrence counts.

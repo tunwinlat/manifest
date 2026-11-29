@@ -143,8 +143,8 @@ export interface FailedFallback {
   /** False when the route was rejected locally (for example by a cooldown). */
   providerCallStarted?: boolean;
   /**
-   * Autofix audit for this hop when Phoenix was consulted. Stamped onto the
-   * failed hop's row so a recovered fallback keeps its Phoenix decision.
+   * Autofix audit for this hop when Autofix was consulted. Stamped onto the
+   * failed hop's row so a recovered fallback keeps its Autofix decision.
    */
   autofix?: AutofixRecord;
   /** Which side of the Autofix retry pair this row is. Defaults to `original`. */
@@ -238,7 +238,7 @@ export class ProxyFallbackService {
       authType?: AuthType;
       keyLabel?: string;
       tenantProviderId: string | null;
-      /** Phoenix audit when this hop was recovered by Autofix. */
+      /** Autofix audit when this hop was recovered by Autofix. */
       autofix?: AutofixRecord;
     } | null;
     failures: FailedFallback[];
@@ -375,7 +375,7 @@ export class ProxyFallbackService {
 
       // Autofix runs on a failed fallback hop too, not just the primary: a
       // fallback that rejects a request-side param (e.g. an unsupported
-      // response_format) can carry its own Phoenix patch, and retrying it on
+      // response_format) can carry its own Autofix patch, and retrying it on
       // this same transport recovers the request instead of recording a dead
       // hop. Consent is enforced inside maybeHeal, exactly like the primary.
       let autofixAttempt: AutofixAttempt | null = null;
@@ -408,7 +408,7 @@ export class ProxyFallbackService {
         });
       }
       const finalForward = autofixAttempt?.forward ?? forward;
-      // A retry is sent only when Phoenix handed back a patch. When one was
+      // A retry is sent only when Autofix handed back a patch. When one was
       // sent, the original hop is a distinct provider attempt that needs its own
       // terminal row; otherwise finalForward IS the original.
       const retrySent = autofixAttempt
@@ -446,7 +446,7 @@ export class ProxyFallbackService {
             // alongside its tenant_provider_id so the pair always matches.
             keyLabel: providerKeyLabel,
             tenantProviderId,
-            // Fallback's own Phoenix audit, threaded to the recorder so a healed
+            // Fallback's own Autofix audit, threaded to the recorder so a healed
             // fallback hop carries the same metadata as a healed primary.
             autofix: retrySent ? autofixAttempt?.record : undefined,
           },
@@ -488,7 +488,7 @@ export class ProxyFallbackService {
   }
 
   /**
-   * Heal a failed fallback hop before giving up on it. Phoenix patches are
+   * Heal a failed fallback hop before giving up on it. Autofix patches are
    * scoped per provider/model, so a fallback model with its own known issue can
    * be recovered even when the primary could not. The patched body is resent
    * through the SAME fallback transport (`retryWireBody`) rather than

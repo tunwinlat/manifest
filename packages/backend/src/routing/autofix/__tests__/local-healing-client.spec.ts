@@ -120,33 +120,4 @@ describe('LocalHealingClient', () => {
       expect(res.healedBody).toBeUndefined();
     });
   });
-
-  describe('reportOutcome', () => {
-    it('reports succeeded (issue stays unverified) for a 2xx retry status', async () => {
-      const res = await client.reportOutcome('heal-123', { retryStatusCode: 200 }, context);
-
-      expect(res).toEqual({
-        healAttemptId: 'heal-123',
-        status: 'succeeded',
-        issueStatus: 'unverified',
-      });
-    });
-
-    it('reports failed (issue stays unverified) for a >=400 retry status', async () => {
-      const res = await client.reportOutcome(
-        'heal-456',
-        {
-          retryStatusCode: 400,
-          error: { message: 'still bad' },
-        },
-        context,
-      );
-
-      expect(res).toEqual({
-        healAttemptId: 'heal-456',
-        status: 'failed',
-        issueStatus: 'unverified',
-      });
-    });
-  });
 });

@@ -66,26 +66,3 @@ export interface HealResponse {
   healedBody?: Record<string, unknown> | null;
   retryAfterMs?: number | null;
 }
-
-export interface HealOutcome {
-  retryStatusCode: number;
-  error?: RepairProviderError;
-}
-
-export const ISSUE_STATUSES = [
-  'resolving',
-  'unverified',
-  'verified',
-  'ineffective',
-  'no_fix_found',
-] as const;
-export type RepairIssueStatus = (typeof ISSUE_STATUSES)[number];
-
-export const OUTCOME_STATUSES = ['succeeded', 'failed', 'expired'] as const;
-export type OutcomeStatus = (typeof OUTCOME_STATUSES)[number];
-
-export interface ConfirmResponse {
-  healAttemptId: string;
-  status: OutcomeStatus;
-  issueStatus: string;
-}
