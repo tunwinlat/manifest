@@ -9,7 +9,6 @@ import {
   Text,
   Preview,
   Hr,
-  Link,
   Img,
   Button,
 } from '@react-email/components';
@@ -163,10 +162,7 @@ export function ThresholdAlertEmail(props: ThresholdAlertProps) {
               You are receiving this because you set up a notification rule in Manifest.
             </Text>
             <Text style={footerMuted}>
-              © 2026 MNFST Inc. All rights reserved.{' '}
-              <Link href="https://manifest.build" style={footerLink}>
-                manifest.build
-              </Link>
+              Sent by your Manifest instance.
             </Text>
           </Section>
         </Container>
@@ -348,9 +344,4 @@ const footerMuted: React.CSSProperties = {
   fontSize: '12px',
   color: '#94a3b8',
   margin: 0,
-};
-
-const footerLink: React.CSSProperties = {
-  color: '#94a3b8',
-  textDecoration: 'underline',
 };

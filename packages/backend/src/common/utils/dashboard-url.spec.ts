@@ -10,9 +10,9 @@ describe('dashboard URLs', () => {
   });
 
   it('uses the app dashboard when no deployment URL is configured', () => {
-    expect(getDashboardBaseUrl()).toBe('https://app.manifest.build');
+    expect(getDashboardBaseUrl()).toBe('http://localhost:2099');
     expect(getEmailAssetUrl('manifest-logo.png')).toBe(
-      'https://app.manifest.build/manifest-logo.png',
+      'http://localhost:2099/manifest-logo.png',
     );
   });
 

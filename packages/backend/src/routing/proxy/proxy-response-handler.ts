@@ -396,7 +396,7 @@ function handleFallbackExhausted(
         httpStatus: errorStatus,
         terminalHttpStatus: errorStatus,
         // When a patched retry exists this row is that retry; otherwise it is
-        // the plain original failure carrying only Phoenix's audit.
+        // the plain original failure carrying only Autofix's audit.
         autofix,
         apiMode,
       },
@@ -987,7 +987,7 @@ export function recordSuccess(
   apiMode?: ProxyApiMode,
   /**
    * Autofix audit of the winning fallback hop. When set, the fallback-success
-   * row is stamped with the fallback's Phoenix metadata (role `retry`) instead
+   * row is stamped with the fallback's Autofix metadata (role `retry`) instead
    * of the primary's record.
    */
   fallbackAutofix?: AutofixRecord,

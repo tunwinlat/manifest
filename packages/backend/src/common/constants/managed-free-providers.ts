@@ -38,17 +38,17 @@ export function getManagedFreeProviderConfig(
   return MANAGED_FREE_PROVIDER_BY_ID.get(providerId.toLowerCase());
 }
 
-const DEFAULT_CREDITS_BASE_URL = 'https://credits.manifest.build';
 const DEFAULT_MAX_BUDGET_USD = 10;
 
 export function getManagedFreeLiteLlmBaseUrl(): string {
-  const raw = process.env['CREDITS_BASE_URL']?.trim() || DEFAULT_CREDITS_BASE_URL;
+  const raw = process.env['CREDITS_BASE_URL']?.trim();
+  if (!raw) throw new Error('Set CREDITS_BASE_URL to use a managed free provider.');
   return raw.replace(/\/+$/, '');
 }
 
 export function getManagedFreeLiteLlmMasterKey(): string | null {
   const key = process.env['CREDITS_MASTER_KEY']?.trim();
-  return key && key.length > 0 ? key : null;
+  return key && process.env['CREDITS_BASE_URL']?.trim() ? key : null;
 }
 
 export function getManagedFreeLiteLlmMaxBudgetUsd(config: ManagedFreeProviderConfig): number {

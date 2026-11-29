@@ -10,7 +10,6 @@ import {
   Preview,
   Hr,
   Img,
-  Link,
 } from '@react-email/components';
 
 interface TestEmailProps {
@@ -51,10 +50,7 @@ export function TestEmail(props: TestEmailProps = {}) {
           <Section style={footer}>
             <Text style={footerNote}>This is a one-time test email sent from Manifest.</Text>
             <Text style={footerMuted}>
-              © 2026 MNFST Inc. All rights reserved.{' '}
-              <Link href="https://manifest.build" style={footerLink}>
-                manifest.build
-              </Link>
+              Sent by your Manifest instance.
             </Text>
           </Section>
         </Container>
@@ -155,9 +151,4 @@ const footerMuted: React.CSSProperties = {
   fontSize: '12px',
   color: '#94a3b8',
   margin: 0,
-};
-
-const footerLink: React.CSSProperties = {
-  color: '#94a3b8',
-  textDecoration: 'underline',
 };

@@ -1,5 +1,5 @@
 import { normalizeProviderError, serializeProviderError } from '../provider-error-normalizer';
-import type { PhoenixProviderError } from '../phoenix.types';
+import type { RepairProviderError } from '../healing.types';
 
 describe('normalizeProviderError', () => {
   it('extracts all four fields from an OpenAI-compatible envelope', () => {
@@ -9,8 +9,8 @@ describe('normalizeProviderError', () => {
 
     const result = normalizeProviderError(raw);
 
-    // Assert the returned shape matches PhoenixProviderError exactly.
-    const expected: PhoenixProviderError = {
+    // Assert the returned shape matches RepairProviderError exactly.
+    const expected: RepairProviderError = {
       message: 'm',
       type: 't',
       param: 'p',
@@ -215,7 +215,7 @@ describe('serializeProviderError', () => {
   it('never exceeds the cap, whatever the provider pads', () => {
     // Control characters escape to six JSON bytes each, so bounded dimensions can still
     // exhaust the budget between them. The envelope must fit regardless.
-    const cases: PhoenixProviderError[] = [
+    const cases: RepairProviderError[] = [
       { message: 'x'.repeat(9000), type: 't', param: 'p', code: 'c' },
       {
         message: 'm',

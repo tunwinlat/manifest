@@ -1,3 +1,4 @@
+import { AUTOFIX_AVAILABLE } from 'manifest-shared';
 import { Meta, Title } from '@solidjs/meta';
 import { useLocation, useNavigate, useParams } from '@solidjs/router';
 import { createResource, createSignal, ErrorBoundary, Show, type Component } from 'solid-js';
@@ -229,7 +230,9 @@ const Settings: Component = () => {
       </div>
 
       {/* -- Autofix ---------------------------------- */}
-      <SettingsAutofixSection agentName={agentName} />
+      <Show when={AUTOFIX_AVAILABLE}>
+        <SettingsAutofixSection agentName={agentName} />
+      </Show>
 
       {/* -- Message recording ------------------------- */}
       <SettingsRecordingSection agentName={agentName} />

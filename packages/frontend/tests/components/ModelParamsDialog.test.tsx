@@ -158,7 +158,7 @@ describe('ModelParamsDialog', () => {
       <ModelParamsDialog
         {...baseProps}
         specs={[]}
-        requestParamsUrl="https://github.com/mnfst/modelparams.dev/issues/new?template=parameter-request.yml&provider=openai&model=gpt-4o"
+        requestParamsUrl="https://github.com/tunwinlat/manifest/issues/new?template=parameter-request.yml&provider=openai&model=gpt-4o"
         slotLabel="gpt-4o"
       />
     ));
@@ -170,7 +170,7 @@ describe('ModelParamsDialog', () => {
     expect(link.textContent).toBe('Request parameters for this model');
     expect(link).toHaveProperty(
       'href',
-      'https://github.com/mnfst/modelparams.dev/issues/new?template=parameter-request.yml&provider=openai&model=gpt-4o',
+      'https://github.com/tunwinlat/manifest/issues/new?template=parameter-request.yml&provider=openai&model=gpt-4o',
     );
   });
 
@@ -178,7 +178,7 @@ describe('ModelParamsDialog', () => {
     render(() => (
       <ModelParamsDialog
         {...baseProps}
-        requestParamsUrl="https://github.com/mnfst/modelparams.dev/issues/new?template=parameter-request.yml&provider=deepseek&model=deepseek-v4"
+        requestParamsUrl="https://github.com/tunwinlat/manifest/issues/new?template=parameter-request.yml&provider=deepseek&model=deepseek-v4"
       />
     ));
 
@@ -187,7 +187,7 @@ describe('ModelParamsDialog', () => {
     expect(link.textContent).toBe('Request');
     expect(link).toHaveProperty(
       'href',
-      'https://github.com/mnfst/modelparams.dev/issues/new?template=parameter-request.yml&provider=deepseek&model=deepseek-v4',
+      'https://github.com/tunwinlat/manifest/issues/new?template=parameter-request.yml&provider=deepseek&model=deepseek-v4',
     );
   });
 

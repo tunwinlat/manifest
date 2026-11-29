@@ -287,7 +287,7 @@ const PROVIDER_UI: Record<string, ProviderUIOverlay> = {
   },
   'gemini-free': {
     initial: 'GF',
-    subtitle: 'Free Gemini models via Manifest',
+    subtitle: 'Gemini models via your managed LiteLLM gateway',
     models: [],
   },
   kiro: {

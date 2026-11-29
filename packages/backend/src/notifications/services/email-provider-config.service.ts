@@ -43,7 +43,7 @@ export class EmailProviderConfigService {
   ) {
     this.fromEmail = this.configService.get<string>(
       'app.notificationFromEmail',
-      'noreply@manifest.build',
+      'noreply@localhost',
     );
   }
 

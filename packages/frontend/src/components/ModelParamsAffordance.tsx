@@ -67,7 +67,7 @@ const ModelParamsAffordance: Component<Props> = (props) => {
       labels: 'parameters',
       body: `Model: \`${modelLabel}\`\nAuth type: ${authTypeLabel}\n\nPlease add the configurable request parameters for this model.`,
     });
-    return `https://github.com/mnfst/modelparams.dev/issues/new?${params.toString()}`;
+    return `https://github.com/tunwinlat/manifest/issues/new?${params.toString()}`;
   };
 
   return (

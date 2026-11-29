@@ -9,9 +9,7 @@ const freeFeatures = [
   'All providers, no restrictions',
   'Subscription providers (Claude, ChatGPT, Gemini...)',
   '7-day dashboard retention',
-  'Autofix',
   'Budget alerts and notifications',
-  'Community support via Discord',
 ];
 
 const proFeatures = [
@@ -158,14 +156,7 @@ const PlanPicker: Component<PlanPickerProps> = (props) => {
         <Show
           when={expanded() !== 'enterprise'}
           fallback={
-            <a
-              class="auth-form__submit plan-picker__cta"
-              href="https://manifest.build/pricing"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Talk to sales
-            </a>
+            <span>Contact your instance administrator for enterprise options.</span>
           }
         >
           <button

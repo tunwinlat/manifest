@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { v4 as uuid } from 'uuid';
 import {
+  AUTOFIX_AVAILABLE,
   coerceAgentPlatform,
   isAnthropicExtraUsageError,
   type AgentPlatform,
@@ -13,17 +14,12 @@ import { Agent } from '../../entities/agent.entity';
 import { isSelfHosted } from '../../common/utils/detect-self-hosted';
 import type { ForwardResult } from '../proxy/provider-client';
 import type { ProxyApiMode } from '../proxy/proxy-types';
-import {
-  HEALING_CLIENT,
-  HealContractError,
-  type HealingClient,
-  type HealingRequestContext,
-} from './healing-client';
+import { HEALING_CLIENT, type HealingClient, type HealingRequestContext } from './healing-client';
 import { normalizeProviderError } from './provider-error-normalizer';
 import { scrubSecrets } from '../../common/utils/secret-scrub';
-import { scrubProviderUrl } from './observation-payload';
+import { scrubProviderUrl } from './scrub-provider-url';
 import type { AutofixChainEntry, AutofixRecord } from './autofix.types';
-import type { HealOutcome, HealResponse } from './phoenix.types';
+import type { HealResponse } from './healing.types';
 import { recordingResponseFromText } from '../proxy/attempt-recording-capture';
 
 export interface MaybeHealParams {
@@ -37,7 +33,7 @@ export interface MaybeHealParams {
   apiMode: ProxyApiMode;
   /** The request body that was actually forwarded and failed. */
   requestBody: Record<string, unknown>;
-  /** Optional endpoint URL, forwarded to Phoenix as readability context. */
+  /** Optional endpoint URL, forwarded to Autofix as readability context. */
   url?: string;
   /** Re-send a patched body to the provider and return the fresh forward. */
   reforward: (healedBody: Record<string, unknown>) => Promise<ForwardResult>;
@@ -61,19 +57,9 @@ interface AgentConfigLoad {
 
 const DEFAULT_REPAIRABLE_STATUSES = '400,404,422';
 
-// Circuit breaker for the healing service. After this many consecutive heal-call
-// transport failures (timeout / unreachable), stop calling Phoenix for the
-// cooldown window so a slow or down healer stops adding latency to every
-// repairable 4xx BEFORE the fallback chain (the next safety net) gets to run.
+// Pause attempts briefly after consecutive repair failures.
 const HEAL_FAILURE_THRESHOLD = 3;
 const BREAKER_COOLDOWN_MS = 30_000;
-/**
- * Delays between outcome-report resends. A lost report leaves the heal attempt
- * dangling `pending` on Phoenix until a sweeper expires it an hour later — the
- * adjudication evidence is gone for good — so a transient failure gets spaced
- * resends before we give up.
- */
-const OUTCOME_RESEND_DELAYS_MS = [1_000, 5_000];
 
 function parseStatuses(raw: string | undefined): Set<number> {
   const source = raw && raw.trim().length > 0 ? raw : DEFAULT_REPAIRABLE_STATUSES;
@@ -114,7 +100,7 @@ function rebuildForward(base: ForwardResult, body: string, status: number): Forw
 
 /**
  * Autofix: heal a repairable request-side 4xx by handing the failed request and
- * its provider error to Phoenix and resending the patched body ONCE — all BEFORE
+ * its provider error to Autofix and resending the patched body ONCE — all BEFORE
  * the fallback chain runs. A no-op unless the forward already failed with a
  * repairable status AND the agent opted in, so successful traffic is never
  * touched. Any unexpected failure inside the flow degrades to the original
@@ -140,7 +126,8 @@ export class AutofixService {
     @InjectRepository(Agent) private readonly agentRepo: Repository<Agent>,
     config: ConfigService,
   ) {
-    this.globalEnabled = config.get<string>('AUTOFIX_GLOBAL_ENABLED') !== 'false';
+    this.globalEnabled =
+      AUTOFIX_AVAILABLE && config.get<string>('AUTOFIX_GLOBAL_ENABLED') !== 'false';
     this.defaultAgentEnabled = !isSelfHosted();
     this.repairableStatuses = parseStatuses(config.get<string>('AUTOFIX_REPAIRABLE_STATUSES'));
     // Boot-time snapshot of the resolved configuration. Logged once so an operator can
@@ -161,33 +148,20 @@ export class AutofixService {
    * deployment-mode default: ON in cloud, OFF in self-hosted.
    */
   resolveEnabled(stored: boolean | null | undefined): boolean {
-    return stored ?? this.defaultAgentEnabled;
+    return this.globalEnabled && (stored ?? this.defaultAgentEnabled);
   }
 
   /** Whether a status is one Autofix will try to heal. */
   isRepairable(status: number): boolean {
-    return this.repairableStatuses.has(status);
+    return this.globalEnabled && this.repairableStatuses.has(status);
   }
 
-  /**
-   * Is Autofix active for this agent — deployment-wide and for the agent itself?
-   * These are exactly the gates {@link maybeHeal} clears before
-   * it hands a request to Phoenix (it checks them inline so it can log *which*
-   * one short-circuited; keep the two in lockstep).
-   *
-   * Excludes the two checks that aren't about the agent's opt-in: the repairable
-   * status set (scope) and the circuit breaker (availability).
-   *
-   * This is the **consent boundary** for anything that ships a caller's request to
-   * the healing service. Turning Autofix on is what agrees to that; the evidence
-   * reporter must not send a body for an agent that never did. Rejects rather than
-   * resolves false on a DB hiccup, so callers fail closed on purpose.
-   */
+  /** Check the instance and harness Autofix settings. */
   async isActiveFor(tenantId: string, agentId: string): Promise<boolean> {
     return (await this.getHealingContext(tenantId, agentId)) !== null;
   }
 
-  /** Resolve consent and the bounded per-agent metadata needed by Phoenix. */
+  /** Read the harness configuration for an enabled repair. */
   async getHealingContext(
     tenantId: string,
     agentId: string,
@@ -222,7 +196,7 @@ export class AutofixService {
     const { forward } = params;
     // Hot path: successful forwards never enter healing — return silently so we
     // don't emit a log line on every request.
-    if (forward.response.ok) return null;
+    if (!this.globalEnabled || forward.response.ok) return null;
 
     // Everything below runs ONLY for failed forwards, so these diagnostics stay
     // low-volume. They make "why didn't Autofix run?" answerable from logs
@@ -233,10 +207,6 @@ export class AutofixService {
       `maybeHeal: failed forward status=${status} agent=${params.agentId} ` +
         `tenant=${params.tenantId} globalEnabled=${this.globalEnabled}`,
     );
-    if (!this.globalEnabled) {
-      this.logger.warn(`skip status=${status}: globally disabled (AUTOFIX_GLOBAL_ENABLED=false)`);
-      return null;
-    }
     if (!this.isRepairable(status)) {
       this.logger.log(
         `skip status=${status}: not in repairable set [${[...this.repairableStatuses].join(',')}]`,
@@ -265,9 +235,7 @@ export class AutofixService {
       }
     }
 
-    // Circuit breaker: while the healing service is tripped, skip healing
-    // entirely and hand the forward back untouched, so a slow/unreachable
-    // Phoenix never delays the fallback chain (the next safety net).
+    // Continue directly to fallback while the circuit breaker is open.
     if (this.breakerOpenUntil > Date.now()) {
       this.logger.warn(`skip status=${status}: circuit breaker open`);
       return null;
@@ -319,12 +287,7 @@ export class AutofixService {
     }
   }
 
-  /**
-   * One heal attempt: ask Phoenix, and if it hands out a patch, resend the
-   * patched body exactly once. There is no retry budget — a patch that doesn't
-   * clear the error is reported to Phoenix and then we give up (the fallback
-   * chain is the next safety net).
-   */
+  /** Retry a locally repaired request once before continuing to fallback. */
   private async runHealOnce(
     params: MaybeHealParams,
     config: AgentAutofixConfig,
@@ -376,18 +339,8 @@ export class AutofixService {
         { harness: config.harness },
       );
     } catch (err) {
-      if (err instanceof HealContractError) {
-        // Phoenix is reachable but rejected the request (4xx) — a contract or
-        // API-key bug on our side, not an outage. Don't trip the breaker (that
-        // would just mask it); surface it loudly so it gets fixed.
-        this.logger.error(
-          `autofix: Phoenix rejected the heal request (HTTP ${err.status}) — check the ` +
-            `wire contract and AUTOFIX_HEALING_API_KEY: ${err.message}`,
-        );
-      } else {
-        this.recordHealFailure();
-        this.logger.warn(`heal call failed: ${(err as Error).message}`);
-      }
+      this.recordHealFailure();
+      this.logger.warn(`heal call failed: ${(err as Error).message}`);
       return {
         forward: originalForward,
         record: { groupId, outcome: 'exhausted', original_http_status: status, chain },
@@ -403,7 +356,7 @@ export class AutofixService {
     entry.operations = heal.operations ?? null;
     entry.explanation = heal.explanation ?? null;
 
-    // Phoenix is still authoring a patch for this novel error — nothing to resend.
+    // Autofix is still authoring a patch for this novel error — nothing to resend.
     if (heal.status === 'resolving') {
       return {
         forward: originalForward,
@@ -421,35 +374,15 @@ export class AutofixService {
     // A patch to apply: reached on `patched` (already verified) or `unverified`
     // (a fresh patch) — and any future patch-bearing status — because the guard
     // above keys off the presence of healedBody + healAttemptId, not a status
-    // allow-list. Keep it that way so a new Phoenix status never silently no-ops.
-    const healAttemptId = heal.healAttemptId;
+    // allow-list. Keep it that way so a new Autofix status never silently no-ops.
     const healedBody = heal.healedBody;
     let next: ForwardResult;
     try {
       next = await params.reforward(healedBody);
     } catch (err) {
-      // The patched resend threw (a provider transport error or the caller
-      // aborting mid-retry, NOT a Phoenix failure — so it must not trip the
-      // heal breaker). Preserve the audit chain (the original error plus the
-      // Phoenix issue/patch ids already stamped on `entry`) instead of dropping
-      // it, and degrade to the original provider error; the fallback chain is
-      // the next safety net. Still close the evidence loop: without a report
-      // the served attempt dangles `pending` until Phoenix's sweeper expires
-      // it, so the death is reported as a synthetic 499 (retry never completed
-      // — no provider status exists to send).
+      // Preserve the original provider error and repair record if the retry aborts.
       this.logger.warn(`autofix reforward failed, using original error: ${(err as Error).message}`);
       entry.patch_worked = false;
-      this.reportOutcome(
-        healAttemptId,
-        {
-          retryStatusCode: 499,
-          error: {
-            message: `patched retry never completed: ${(err as Error).message}`,
-            type: 'retry_not_completed',
-          },
-        },
-        config.harness,
-      );
       return {
         forward: originalForward,
         record: { groupId, outcome: 'unfixable', original_http_status: status, chain },
@@ -459,8 +392,6 @@ export class AutofixService {
     entry.patch_worked = ok;
 
     if (ok) {
-      // Report the cleared retry so Phoenix can promote the patch.
-      this.reportOutcome(healAttemptId, { retryStatusCode: next.response.status }, config.harness);
       chain.push({
         attempt: 1,
         origin: 'autofix',
@@ -474,7 +405,7 @@ export class AutofixService {
     }
 
     // The patch didn't clear the error. Preserve that retry as its own provider
-    // attempt, report it to Phoenix, and continue with its rebuilt response so
+    // attempt and continue with its rebuilt response so
     // fallback and terminal recording see what actually happened last.
     const retryText = await next.response.text();
     const retryError = normalizeProviderError(retryText);
@@ -485,14 +416,6 @@ export class AutofixService {
       http_status: next.response.status,
       error: retryError,
     });
-    this.reportOutcome(
-      healAttemptId,
-      {
-        retryStatusCode: next.response.status,
-        error: retryError,
-      },
-      config.harness,
-    );
     return {
       forward: rebuildForward(next, retryText, next.response.status),
       record: { groupId, outcome: 'exhausted', original_http_status: status, chain },
@@ -500,9 +423,7 @@ export class AutofixService {
   }
 
   private async loadAgentConfig(agentId: string, tenantId: string): Promise<AgentAutofixConfig> {
-    // Autofix enablement is the consent boundary for sending request bodies to
-    // Phoenix. Read it from the database on every repairable failure so a toggle
-    // handled by one replica takes effect immediately on every other replica.
+    // Read the setting for each failure so changes take effect across replicas.
     const key = `${tenantId}:${agentId}`;
     const existing = this.configLoads.get(key);
     // A request that arrives during an older read waits for the next generation.
@@ -557,38 +478,6 @@ export class AutofixService {
       return await promise;
     } finally {
       if (this.configLoads.get(key) === load) this.configLoads.delete(key);
-    }
-  }
-
-  /** Fire-and-forget the learning signal so it never delays the client. */
-  private reportOutcome(healAttemptId: string, outcome: HealOutcome, harness: AgentPlatform): void {
-    void this.deliverOutcome(healAttemptId, outcome, harness);
-  }
-
-  /**
-   * Deliver the outcome report, resending when it didn't land. The client
-   * resolves `null` for a report that never reached Phoenix (transport failure
-   * or a non-2xx), and an unreported attempt costs the adjudication evidence —
-   * Phoenix can only expire it. Spaced resends ride out a blip; only a process
-   * death still loses a report.
-   */
-  private async deliverOutcome(
-    healAttemptId: string,
-    outcome: HealOutcome,
-    harness: AgentPlatform,
-  ): Promise<void> {
-    for (let send = 0; ; send++) {
-      try {
-        if ((await this.client.reportOutcome(healAttemptId, outcome, { harness })) !== null) return;
-      } catch (err) {
-        this.logger.warn(`reportOutcome ${healAttemptId} failed: ${(err as Error).message}`);
-      }
-      const delay = OUTCOME_RESEND_DELAYS_MS[send];
-      if (delay === undefined) {
-        this.logger.warn(`reportOutcome ${healAttemptId}: giving up after ${send + 1} sends`);
-        return;
-      }
-      await new Promise((resolve) => setTimeout(resolve, delay));
     }
   }
 }

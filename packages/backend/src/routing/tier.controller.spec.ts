@@ -211,30 +211,32 @@ describe('TierController', () => {
 
   it('GET autofix returns the enabled flag', async () => {
     // Cloud mode: no consent gate, so `consented` is always true.
-    expect(await controller.getAutofix(ctx, 'demo')).toEqual({ enabled: false, consented: true });
+    expect(await controller.getAutofix(ctx, 'demo')).toEqual({
+      available: false,
+      enabled: false,
+      consented: true,
+    });
   });
 
   it('GET autofix resolves the mode default via the service when the flag is unset (null)', async () => {
     // A NULL stored flag is handed to the service, which resolves the
-    // deployment-mode default (here stubbed to ON).
+    // effective state (here stubbed to OFF).
     resolveAgentService.resolve.mockResolvedValueOnce({ ...agent, autofix_enabled: null });
-    autofixService.resolveEnabled.mockReturnValueOnce(true);
-    expect(await controller.getAutofix(ctx, 'demo')).toEqual({ enabled: true, consented: true });
+    autofixService.resolveEnabled.mockReturnValueOnce(false);
+    expect(await controller.getAutofix(ctx, 'demo')).toEqual({
+      available: false,
+      enabled: false,
+      consented: true,
+    });
     expect(autofixService.resolveEnabled).toHaveBeenCalledWith(null);
   });
 
-  it('PATCH autofix updates the enabled flag and invalidates the agent lookup', async () => {
-    const out = await controller.updateAutofix(ctx, 'demo', { enabled: true });
-    expect(out).toEqual({ enabled: true, consented: true });
-    expect(agentRepo.update).toHaveBeenCalledWith('agent-1', { autofix_enabled: true });
-    expect(resolveAgentService.invalidate).toHaveBeenCalledWith('tenant-1', 'demo');
-    // Cloud: no consent to record, and no backfill requested.
+  it('rejects explicit enablement without changing the stored flag', async () => {
+    await expect(controller.updateAutofix(ctx, 'demo', { enabled: true })).rejects.toThrow(
+      'temporarily disabled',
+    );
+    expect(agentRepo.update).not.toHaveBeenCalled();
     expect(installMetadataRepo.createQueryBuilder).not.toHaveBeenCalled();
-    expect(resolveAgentService.invalidateTenant).not.toHaveBeenCalled();
-    // The workspace status the sidebar reads is cached per tenant; both
-    // `any_enabled` and `consented` just changed, so it has to be dropped or
-    // the CTA keeps prompting for the dashboard TTL.
-    expect(cacheDel).toHaveBeenCalledWith('tenant-1:/api/v1/autofix/status');
   });
 
   it('PATCH autofix leaves the workspace status cache alone on a no-op', async () => {
@@ -244,7 +246,7 @@ describe('TierController', () => {
 
   it('PATCH autofix with an empty body is a no-op and echoes the current value', async () => {
     const out = await controller.updateAutofix(ctx, 'demo', {});
-    expect(out).toEqual({ enabled: false, consented: true });
+    expect(out).toEqual({ available: false, enabled: false, consented: true });
     expect(agentRepo.update).not.toHaveBeenCalled();
     expect(resolveAgentService.invalidate).not.toHaveBeenCalled();
   });
@@ -255,7 +257,7 @@ describe('TierController', () => {
     const out = await controller.updateAutofix(ctx, 'demo', {
       enabled: null as unknown as boolean,
     });
-    expect(out).toEqual({ enabled: false, consented: true });
+    expect(out).toEqual({ available: false, enabled: false, consented: true });
     expect(agentRepo.update).not.toHaveBeenCalled();
     expect(resolveAgentService.invalidate).not.toHaveBeenCalled();
   });
@@ -275,6 +277,7 @@ describe('TierController', () => {
     it('reports consented=false until the install consents', async () => {
       installMetadataRepo.findOne.mockResolvedValue(null);
       expect(await controller.getAutofix(ctx, 'demo')).toEqual({
+        available: false,
         enabled: false,
         consented: false,
       });
@@ -286,24 +289,10 @@ describe('TierController', () => {
         autofix_consented_at: new Date().toISOString(),
       });
       expect(await controller.getAutofix(ctx, 'demo')).toEqual({
+        available: false,
         enabled: false,
         consented: true,
       });
-    });
-
-    it('records the once-consent when enabling', async () => {
-      installMetadataRepo.findOne.mockResolvedValue(null);
-      await controller.updateAutofix(ctx, 'demo', { enabled: true });
-      expect(installMetadataRepo.createQueryBuilder).toHaveBeenCalled();
-    });
-
-    it('does not record consent again once it exists', async () => {
-      installMetadataRepo.findOne.mockResolvedValue({
-        id: 'singleton',
-        autofix_consented_at: new Date().toISOString(),
-      });
-      await controller.updateAutofix(ctx, 'demo', { enabled: true });
-      expect(installMetadataRepo.createQueryBuilder).not.toHaveBeenCalled();
     });
 
     it('does not record consent on a disable, but still busts the status cache', async () => {
@@ -312,7 +301,7 @@ describe('TierController', () => {
       // cached workspace status has to be dropped like on an enable.
       installMetadataRepo.findOne.mockResolvedValue(null);
       const out = await controller.updateAutofix(ctx, 'demo', { enabled: false });
-      expect(out).toEqual({ enabled: false, consented: false });
+      expect(out).toEqual({ available: false, enabled: false, consented: false });
       expect(agentRepo.update).toHaveBeenCalledWith('agent-1', { autofix_enabled: false });
       expect(installMetadataRepo.createQueryBuilder).not.toHaveBeenCalled();
       expect(cacheDel).toHaveBeenCalledWith('tenant-1:/api/v1/autofix/status');

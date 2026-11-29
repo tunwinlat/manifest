@@ -23,8 +23,8 @@ describe('managed free provider config', () => {
     process.env = env;
   });
 
-  it('defaults to the managed gateway', () => {
-    expect(getManagedFreeLiteLlmBaseUrl()).toBe('https://credits.manifest.build');
+  it('requires an explicit managed gateway', () => {
+    expect(() => getManagedFreeLiteLlmBaseUrl()).toThrow('CREDITS_BASE_URL');
   });
 
   it('strips trailing slashes from the base URL', () => {
@@ -60,12 +60,14 @@ describe('managed free provider config', () => {
   it('requires the master key for automatic provisioning', () => {
     expect(isManagedFreeLiteLlmAutoEligible('a@x.com')).toBe(false);
     process.env['CREDITS_MASTER_KEY'] = 'sk-test';
+    process.env['CREDITS_BASE_URL'] = 'https://credits.test';
     expect(isManagedFreeLiteLlmAutoEligible('a@x.com')).toBe(true);
     expect(getManagedFreeLiteLlmMasterKey()).toBe('sk-test');
   });
 
   it('honors the allowlist when configured', () => {
     process.env['CREDITS_MASTER_KEY'] = 'sk-test';
+    process.env['CREDITS_BASE_URL'] = 'https://credits.test';
     process.env['CREDITS_AUTO_PROVISION_ALLOWLIST'] = 'allowed@example.com';
     expect(isManagedFreeLiteLlmAutoEligible('allowed@example.com')).toBe(true);
     expect(isManagedFreeLiteLlmAutoEligible('other@example.com')).toBe(false);

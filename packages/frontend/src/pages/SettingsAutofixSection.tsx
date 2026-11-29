@@ -86,17 +86,6 @@ const SettingsAutofixSection: Component<{ agentName: () => string }> = (props) =
           </div>
         </div>
       </div>
-      <p class="autofix-consent__legal settings-card__legal">
-        By enabling Autofix, you agree to Manifest&apos;s{' '}
-        <a href="https://manifest.build/terms" target="_blank" rel="noopener noreferrer">
-          Terms
-        </a>{' '}
-        and{' '}
-        <a href="https://manifest.build/privacy" target="_blank" rel="noopener noreferrer">
-          Privacy Policy
-        </a>
-        .
-      </p>
     </>
   );
 };

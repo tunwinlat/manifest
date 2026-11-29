@@ -27,11 +27,11 @@ export const appConfig = registerAs('app', () => ({
   emailApiKey: process.env['EMAIL_API_KEY'] ?? '',
   emailDomain: process.env['EMAIL_DOMAIN'] ?? '',
   emailFrom:
-    process.env['EMAIL_FROM'] ?? process.env['NOTIFICATION_FROM_EMAIL'] ?? 'noreply@manifest.build',
+    process.env['EMAIL_FROM'] ?? process.env['NOTIFICATION_FROM_EMAIL'] ?? 'noreply@localhost',
   // Legacy Mailgun-only (backward compat with older deployments).
   mailgunApiKey: process.env['MAILGUN_API_KEY'] ?? '',
   mailgunDomain: process.env['MAILGUN_DOMAIN'] ?? '',
-  notificationFromEmail: process.env['NOTIFICATION_FROM_EMAIL'] ?? 'noreply@manifest.build',
+  notificationFromEmail: process.env['NOTIFICATION_FROM_EMAIL'] ?? process.env['EMAIL_FROM'] ?? 'noreply@localhost',
   // Keep the per-process pool conservative by default. Multi-replica installs
   // multiply this value, and large analytics queries can otherwise saturate a
   // pooler and execute enough concurrent hash/sort work to exhaust DB memory.
@@ -78,13 +78,6 @@ export const appConfig = registerAs('app', () => ({
   // `x-internal-secret` header to publish/unpublish curated error pages.
   // Empty by default — the endpoint rejects all writes until it is set.
   errorPagePushSecret: process.env['ERROR_PAGE_PUSH_SECRET'] ?? '',
-  // Shared secret guarding the internal CRM metrics feed
-  // (/api/v1/internal/crm-metrics), which the outreach CRM polls daily. Sent in
-  // the `x-internal-secret` header. Deliberately separate from
-  // errorPagePushSecret: different consumer, different credential. Empty by
-  // default, and anything shorter than 32 chars counts as unset — this route
-  // exports user email addresses across tenants.
-  crmMetricsSecret: process.env['CRM_METRICS_SECRET'] ?? '',
   // Sliding lifetime (days) of a CLI-minted management PAT. Every successful
   // authentication pushes the key's `expires_at` this far into the future, so
   // an active CLI never has to re-login and an abandoned one lapses.

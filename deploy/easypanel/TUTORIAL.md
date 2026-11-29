@@ -19,7 +19,7 @@ If Manifest is available in your Easypanel template catalog:
 1. Open your Easypanel project.
 2. Choose **Templates**.
 3. Search for **Manifest**.
-4. Keep the default image `manifestdotbuild/manifest:6` unless you need to pin another version.
+4. Keep the default image `ghcr.io/tunwinlat/manifest:latest` unless you need to pin another version.
 5. Deploy the template.
 
 The template provisions Manifest, PostgreSQL, a persistent request-recording volume, generated secrets, and a domain proxy on port `2099`.
@@ -41,7 +41,7 @@ Create the Manifest app service:
 1. Click **Create Service**.
 2. Choose **App**.
 3. Set source type to **Docker image**.
-4. Use image `manifestdotbuild/manifest:6`.
+4. Use image `ghcr.io/tunwinlat/manifest:latest`.
 5. Set the proxy port to `2099`.
 6. Add your domain and mark it as the primary domain.
 
@@ -61,7 +61,6 @@ DB_POOL_MAX=10
 AUTH_DB_POOL_MAX=5
 REQUEST_RECORDING_STORAGE=filesystem
 REQUEST_RECORDING_FILESYSTEM_PATH=/data/request-recordings
-MANIFEST_TELEMETRY_DISABLED=0
 ```
 
 Generate secrets locally:
@@ -97,7 +96,7 @@ Before publishing a template, smoke test the full first-run flow:
 
 ## What Gets Provisioned
 
-- Manifest Docker image `manifestdotbuild/manifest:6`.
+- Manifest Docker image `ghcr.io/tunwinlat/manifest:latest`.
 - PostgreSQL service.
 - Generated or manually configured session and encryption secrets.
 - HTTPS domain proxy to Manifest port `2099`.
@@ -107,7 +106,6 @@ Before publishing a template, smoke test the full first-run flow:
 - Back up the PostgreSQL service through Easypanel or your server provider.
 - Use a real HTTPS domain before enabling OAuth providers.
 - Keep `BETTER_AUTH_SECRET` and `MANIFEST_ENCRYPTION_KEY` as separate values.
-- Set `MANIFEST_TELEMETRY_DISABLED=1` to disable anonymous self-hosted telemetry.
 - If you deploy more than one Manifest replica, lower database pool sizes or upgrade PostgreSQL connection capacity.
 
 Relevant Easypanel docs:

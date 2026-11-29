@@ -2,7 +2,7 @@
 
 Thanks for your interest in contributing to Manifest! This guide will help you get up and running.
 
-[![codecov](https://img.shields.io/codecov/c/github/mnfst/llm-gateway?color=brightgreen)](https://codecov.io/gh/mnfst/llm-gateway)
+[![codecov](https://img.shields.io/codecov/c/github/tunwinlat/manifest?color=brightgreen)](https://codecov.io/gh/tunwinlat/manifest)
 
 ## Tech Stack
 
@@ -14,7 +14,7 @@ Thanks for your interest in contributing to Manifest! This guide will help you g
 | Routing  | OpenAI-compatible proxy (`/v1/chat/completions`) |
 | Build    | Turborepo + npm workspaces                       |
 
-The full NestJS + SolidJS stack runs locally against PostgreSQL, and the same database backend is used in the [cloud version](https://app.manifest.build). For local development, the simplest option is to run PostgreSQL in Docker and point `DATABASE_URL` at it.
+The full NestJS + SolidJS stack runs locally against PostgreSQL. For local development, the simplest option is to run PostgreSQL in Docker and point `DATABASE_URL` at it.
 
 ## Prerequisites
 
@@ -32,15 +32,9 @@ packages/
 └── frontend/             # SolidJS single-page app (Vite, uPlot)
 ```
 
-> The Wingman gateway tester now lives in its own repository at
-> [`mnfst/wingman`](https://github.com/mnfst/wingman) and is hosted at
-> [`wingman.manifest.build`](https://wingman.manifest.build). The dashboard
-> embeds it as an iframe drawer **in dev mode only** — it is dead-code-
-> eliminated from production / self-hosted bundles. To run Wingman
-> locally instead of the hosted SPA, clone that repo and set
-> `VITE_WINGMAN_URL=http://localhost:3002` when building the frontend.
 
-Self-hosting is supported via the [Docker image](https://hub.docker.com/r/manifestdotbuild/manifest).
+
+Self-hosting is supported via the [Docker image](https://github.com/tunwinlat/manifest/pkgs/container/manifest).
 
 ## Getting Started
 
@@ -108,7 +102,7 @@ cd packages/backend && NODE_OPTIONS='-r dotenv/config' npx nest start --watch
 npm run dev
 ```
 
-The frontend runs on `http://localhost:3000` and proxies API requests to the backend on `http://localhost:3001`. The Wingman drawer in the bottom-right (FAB or `⌘/Ctrl+Shift+W`) embeds the hosted SPA at `https://wingman.manifest.build` — no local setup required. It only renders in dev mode and is stripped from production bundles.
+The frontend runs on `http://localhost:3000` and proxies API requests to the backend on `http://localhost:3001`.
 
 `npm run dev` is filtered to exactly `manifest-frontend` — adding a new workspace with a `dev` script will not silently join the dev set.
 
@@ -148,13 +142,9 @@ The backend runs standalone and OpenClaw talks to it as a regular OpenAI-compati
 - Debugging the proxy or message ingestion
 - Working on the dashboard UI with live data
 
-## Wingman — gateway tester (dev only)
+## Optional gateway tester
 
-**Wingman** is an in-browser playground for sending one-shot requests at the gateway while impersonating any of the agents/SDKs Manifest tracks (OpenClaw, Hermes, OpenAI SDK, Vercel AI SDK, LangChain, cURL, Raw). It lives in its own repo at [`mnfst/wingman`](https://github.com/mnfst/wingman) and is hosted at [`wingman.manifest.build`](https://wingman.manifest.build). The dashboard embeds it as an iframe drawer (FAB at bottom-right, or `⌘/Ctrl + Shift + W`) **only in dev mode** — it is dead-code-eliminated from production / self-hosted bundles via the `__DEV_MODE__` build constant in `packages/frontend/vite.config.ts`.
-
-Pick a profile, type a message, see the request and response side by side with the assistant's text, status pill, latency, tokens, and full headers/body dumps. Each send is saved to a localStorage history sidebar so you can compare runs and replay any of them.
-
-The hosted SPA is a static bundle with no first-party backend. Your API key is sent directly from the browser to whatever Manifest backend you configure as the base URL (the same endpoint the key is already used against); nothing is proxied through wingman.manifest.build. To point the drawer at a locally-running Wingman build instead, set `VITE_WINGMAN_URL=http://localhost:3002` when building the frontend, and run Wingman from the `mnfst/wingman` repo.
+Set VITE_WINGMAN_URL to a tester you operate to enable the development drawer. The production dashboard excludes it.
 
 ## Available Scripts
 
@@ -228,13 +218,7 @@ npm run build
 
 ### Cutting a Docker release
 
-Manifest ships as the Docker image at [`manifestdotbuild/manifest`](https://hub.docker.com/r/manifestdotbuild/manifest). Releases are manual:
-
-1. After merging PRs with changesets, a `chore: version packages` PR will be open on `main` — merge it to land the version bump in `packages/manifest/package.json` and update `packages/manifest/CHANGELOG.md`.
-2. Go to **GitHub Actions → Docker → Run workflow**, leave the `version` input blank, click Run.
-3. The workflow reads the version from `packages/manifest/package.json` and pushes `manifestdotbuild/manifest:{version}` (plus `{major}.{minor}`, `{major}`, and a `sha-<short>` rollback tag).
-
-If you need to retag an older commit or publish a version that doesn't match the current `package.json`, pass a semver string in the `version` input and it overrides the auto-detected value.
+Run the Docker image workflow manually with the version from packages/manifest/package.json. Select the latest tag if desired. The release workflow creates a GitHub release for the corresponding manifest@version tag.
 
 ### Commit Messages
 
@@ -256,7 +240,7 @@ Write clear, concise commit messages that explain **why** the change was made. U
 
 ## Reporting Issues
 
-Found a bug or have a feature request? [Open an issue](https://github.com/mnfst/llm-gateway/issues) with as much detail as possible.
+Found a bug or have a feature request? [Open an issue](https://github.com/tunwinlat/manifest/issues) with as much detail as possible.
 
 ## Code of Conduct
 

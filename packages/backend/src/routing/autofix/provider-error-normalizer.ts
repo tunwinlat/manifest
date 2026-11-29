@@ -1,6 +1,6 @@
 import { scrubSecrets } from '../../common/utils/secret-scrub';
 import { providerDetailMessage } from '../proxy/proxy-error-sanitizer';
-import type { PhoenixProviderError } from './phoenix.types';
+import type { RepairProviderError } from './healing.types';
 
 const MAX_MESSAGE_LENGTH = 2000;
 
@@ -11,7 +11,7 @@ function coerceString(value: unknown): string | null {
 /**
  * Like {@link coerceString} but scrubs secrets from the result. Every string
  * lifted off the upstream error body (`type`/`param`/`code`, not just `message`)
- * is shipped to Phoenix, so a provider that echoes a key in any of them must not
+ * is shipped to Autofix, so a provider that echoes a key in any of them must not
  * leak it.
  */
 function coerceScrubbed(value: unknown): string | null {
@@ -21,7 +21,7 @@ function coerceScrubbed(value: unknown): string | null {
 
 /**
  * Turn a raw upstream error body (the text of a 4xx provider response) into the
- * normalised `{ message, type, param, code }` shape Phoenix fingerprints on.
+ * normalised `{ message, type, param, code }` shape Autofix fingerprints on.
  *
  * Handles the OpenAI-compatible envelope (`{ error: { message, type, param,
  * code } }`), a flat `{ message, ... }` body, a bare `{ error: "…" }` string, a
@@ -29,7 +29,7 @@ function coerceScrubbed(value: unknown): string | null {
  * message). Secrets are scrubbed and the message is length-capped so
  * we never ship a key or an unbounded blob to the healing service.
  */
-export function normalizeProviderError(rawBody: string): PhoenixProviderError {
+export function normalizeProviderError(rawBody: string): RepairProviderError {
   let parsed: Record<string, unknown> | null = null;
   try {
     const json = JSON.parse(rawBody) as unknown;
@@ -59,16 +59,16 @@ export function normalizeProviderError(rawBody: string): PhoenixProviderError {
   };
 }
 
-/** Cap on the dimension fields, mirroring the bound Phoenix's wire schema enforces. */
+/** Cap on the dimension fields, mirroring the bound Autofix's wire schema enforces. */
 const MAX_FIELD_LENGTH = 1024;
 
 /** The same error stripped of its dimensions — the fallback when they don't fit. */
-function bare(message: string): PhoenixProviderError {
+function bare(message: string): RepairProviderError {
   return { message, type: null, param: null, code: null };
 }
 
 /** Build the envelope, omitting the dimensions the provider didn't give us. */
-function envelopeOf(error: PhoenixProviderError, message: string): string {
+function envelopeOf(error: RepairProviderError, message: string): string {
   return JSON.stringify({
     error: {
       message,
@@ -85,7 +85,7 @@ function envelopeOf(error: PhoenixProviderError, message: string): string {
  * `agent_messages.error_message` already holds.
  *
  * Autofix rows used to persist `error.message` alone, silently dropping `type`, `param`
- * and `code`. Those are exactly the dimensions Phoenix fingerprints on, so a downstream
+ * and `code`. Those are exactly the dimensions Autofix fingerprints on, so a downstream
  * re-ingest of such a row (Peacock's historical scrape) landed on a *different* issue than
  * the live `/heal` that had already reported the same failure — one error, two issues,
  * split occurrence counts.
@@ -95,10 +95,10 @@ function envelopeOf(error: PhoenixProviderError, message: string): string {
  * {@link normalizeProviderError}. The result never exceeds {@link MAX_MESSAGE_LENGTH} and
  * always parses — only field *contents* are trimmed, never the JSON.
  */
-export function serializeProviderError(error: PhoenixProviderError): string {
+export function serializeProviderError(error: RepairProviderError): string {
   const clip = (v: string | null | undefined) =>
     v ? scrubSecrets(v).slice(0, MAX_FIELD_LENGTH) : null;
-  const safe: PhoenixProviderError = {
+  const safe: RepairProviderError = {
     message: scrubSecrets(error.message),
     type: clip(error.type),
     param: clip(error.param),

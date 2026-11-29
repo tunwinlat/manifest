@@ -1,7 +1,7 @@
 import { ProviderParamSpecService } from '../provider-param-spec.service';
 
 describe('ProviderParamSpecService', () => {
-  it('loads model parameter specs from the modelparams package without network fetches', async () => {
+  it('loads model parameter specs from the bundled catalog without network fetches', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch');
     const service = new ProviderParamSpecService();
 
@@ -255,6 +255,7 @@ describe('ProviderParamSpecService API refresh', () => {
   let fetchSpy: jest.SpyInstance;
 
   beforeEach(() => {
+    process.env.MODELPARAMS_API_URL = 'https://catalog.example/models.json';
     fetchSpy = jest.spyOn(globalThis, 'fetch');
   });
 
@@ -263,6 +264,12 @@ describe('ProviderParamSpecService API refresh', () => {
     delete process.env.MODELPARAMS_API_DISABLED;
     delete process.env.MODELPARAMS_API_URL;
     delete process.env.MANIFEST_PRIVACY_MODE;
+  });
+
+  it('uses the bundled catalog without an outbound request by default', async () => {
+    delete process.env.MODELPARAMS_API_URL;
+    expect(await new ProviderParamSpecService().refreshCatalog()).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it('swaps in a fetched catalog and remembers its ETag', async () => {

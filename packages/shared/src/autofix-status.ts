@@ -1,3 +1,6 @@
+/** Release-wide switch for new repairs. Historical outcomes remain readable. */
+export const AUTOFIX_AVAILABLE = false;
+
 export const AUTOFIX_STATUSES = [
   'no_patch',
   'resolving',

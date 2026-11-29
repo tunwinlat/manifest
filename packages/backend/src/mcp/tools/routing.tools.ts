@@ -1,3 +1,4 @@
+import { assertAutofixAvailable } from '../../routing/autofix/autofix-availability';
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import { PLATFORM_API_SURFACES, type JsonValue } from 'manifest-shared';
@@ -259,14 +260,17 @@ export function registerRoutingTools(
       'manifest_routing_autofix_set',
       {
         title: 'Set Autofix state',
-        description: 'Enable or disable Autofix for a harness.',
+        description: 'Autofix is temporarily disabled. A harness can still opt out.',
         inputSchema: z.object({ agent: z.string().min(1), enabled: z.boolean() }),
       },
       async ({ agent: agentName, enabled }) =>
         result(
           (async () => {
             const agent = await deps.resolveAgent.resolve(operator.tenantId, agentName);
-            if (enabled) await deps.autofixStats.recordAutofixConsent();
+            if (enabled) {
+              assertAutofixAvailable();
+              await deps.autofixStats.recordAutofixConsent();
+            }
             await deps.agentRepo.update(agent.id, { autofix_enabled: enabled });
             deps.resolveAgent.invalidate(agent.tenant_id, agentName);
             await deps.cacheManager.del(`${agent.tenant_id}:/api/v1/autofix/status`);
@@ -453,7 +457,7 @@ export function registerRoutingTools(
       {
         title: 'Configure an agent',
         description:
-          'Set the default route and fallback chain (or a custom header tier), and/or toggle Autofix and recording. `models` is the full chain: first is the route, the rest are fallbacks.',
+          'Set the default route and fallback chain (or a custom header tier), and/or configure request recording. `models` is the full chain: first is the route, the rest are fallbacks.',
         inputSchema: z.object({
           agent: z.string().min(1),
           models: z.array(z.string().min(1)).min(1).max(6).optional(),
@@ -465,7 +469,7 @@ export function registerRoutingTools(
             .min(1)
             .optional()
             .describe('Upsert this custom header tier instead of the default route.'),
-          autofix: z.boolean().optional(),
+          autofix: z.boolean().optional().describe('Autofix is temporarily disabled. Only false can be applied.'),
           recording: z.boolean().optional(),
           force: z.boolean().optional().describe('Skip the discovered-model check.'),
         }),
@@ -490,6 +494,7 @@ export function registerRoutingTools(
               provider !== undefined ||
               auth_type !== undefined ||
               key_label !== undefined;
+            if (autofix === true) assertAutofixAvailable();
             if (!wantsRoute && autofix === undefined && recording === undefined) {
               throw new Error(
                 'Nothing to configure — pass models + provider, autofix, and/or recording',

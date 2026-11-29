@@ -27,7 +27,7 @@ import { createProvider } from './email-providers/resolve-provider';
 
 function createMockConfig(overrides: Record<string, string> = {}): ConfigService {
   const values: Record<string, string> = {
-    'app.notificationFromEmail': 'noreply@manifest.build',
+    'app.notificationFromEmail': 'noreply@localhost',
     ...overrides,
   };
   return {

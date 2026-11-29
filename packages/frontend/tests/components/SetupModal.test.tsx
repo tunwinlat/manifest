@@ -136,7 +136,7 @@ describe("SetupModal", () => {
   it("uses the app baseUrl on gateway.manifest.build", () => {
     const origLocation = window.location;
     Object.defineProperty(window, "location", {
-      value: { ...origLocation, hostname: "app.manifest.build", origin: "https://app.manifest.build" },
+      value: { ...origLocation, hostname: "app.manifest.build", origin: "http://localhost:2099" },
       writable: true,
       configurable: true,
     });
@@ -144,7 +144,7 @@ describe("SetupModal", () => {
       <SetupModal open={true} agentName="test-agent" onClose={onClose} />
     ));
     const step = container.querySelector('[data-testid="step-add-provider"]');
-    expect(step?.getAttribute("data-base-url")).toBe("https://app.manifest.build/v1");
+    expect(step?.getAttribute("data-base-url")).toBe("http://localhost:2099/v1");
     Object.defineProperty(window, "location", { value: origLocation, writable: true, configurable: true });
   });
 

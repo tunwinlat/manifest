@@ -1,3 +1,4 @@
+import { AUTOFIX_AVAILABLE } from 'manifest-shared';
 import {
   createEffect,
   createResource,
@@ -33,10 +34,7 @@ const AddAgentModal: Component<{ open: boolean; onClose: () => void }> = (props)
     PLATFORMS_BY_CATEGORY['personal'][0] ?? null,
   );
   const [creating, setCreating] = createSignal(false);
-  // Both default ON — explicit so create always sends a choice rather than
-  // relying on the server-side inherit path (which is OFF for Autofix on
-  // self-hosted).
-  const [autofixEnabled, setAutofixEnabled] = createSignal(true);
+  const [autofixEnabled, setAutofixEnabled] = createSignal<boolean>(AUTOFIX_AVAILABLE);
   const [recordingEnabled, setRecordingEnabled] = createSignal(true);
   // Where the logs live depends on the deployment: self-hosted keeps them in
   // the operator's own database, cloud in the Manifest workspace.
@@ -157,7 +155,7 @@ const AddAgentModal: Component<{ open: boolean; onClose: () => void }> = (props)
     setName('');
     setCategory('personal');
     setPlatform(PLATFORMS_BY_CATEGORY['personal'][0] ?? null);
-    setAutofixEnabled(true);
+    setAutofixEnabled(AUTOFIX_AVAILABLE);
     setRecordingEnabled(true);
   };
 
@@ -219,33 +217,35 @@ const AddAgentModal: Component<{ open: boolean; onClose: () => void }> = (props)
                   not the larger Model-params group header. */}
               <div class="modal-card__field-label add-agent-toggles__header">Settings</div>
               <div class="model-params__group-card">
-                <div class="model-params__row">
-                  <div class="model-params__row-text">
-                    <div class="model-params__label-title">
-                      <span>Autofix</span>
+                <Show when={AUTOFIX_AVAILABLE}>
+                  <div class="model-params__row">
+                    <div class="model-params__row-text">
+                      <div class="model-params__label-title">
+                        <span>Autofix</span>
+                      </div>
+                      <div class="model-params__label-hint">
+                        Repair eligible failing requests before falling back.
+                      </div>
                     </div>
-                    <div class="model-params__label-hint">
-                      Repair eligible failing requests before falling back.
+                    <div class="model-params__row-control">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={autofixEnabled()}
+                        aria-label="Autofix"
+                        class="settings-switch"
+                        classList={{ 'settings-switch--on': autofixEnabled() }}
+                        disabled={creating()}
+                        onClick={() => setAutofixEnabled(!autofixEnabled())}
+                      >
+                        <span class="settings-switch__track">
+                          <span class="settings-switch__thumb" />
+                        </span>
+                      </button>
                     </div>
                   </div>
-                  <div class="model-params__row-control">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={autofixEnabled()}
-                      aria-label="Autofix"
-                      class="settings-switch"
-                      classList={{ 'settings-switch--on': autofixEnabled() }}
-                      disabled={creating()}
-                      onClick={() => setAutofixEnabled(!autofixEnabled())}
-                    >
-                      <span class="settings-switch__track">
-                        <span class="settings-switch__thumb" />
-                      </span>
-                    </button>
-                  </div>
-                </div>
-                <div class="model-params__separator" />
+                  <div class="model-params__separator" />
+                </Show>
                 <div class="model-params__row">
                   <div class="model-params__row-text">
                     <div class="model-params__label-title">
@@ -279,20 +279,6 @@ const AddAgentModal: Component<{ open: boolean; onClose: () => void }> = (props)
               </div>
             </div>
           </div>
-
-          <Show when={autofixEnabled()}>
-            <p class="autofix-consent__legal add-agent-legal">
-              By enabling Autofix, you agree to Manifest&apos;s{' '}
-              <a href="https://manifest.build/terms" target="_blank" rel="noopener noreferrer">
-                Terms
-              </a>{' '}
-              and{' '}
-              <a href="https://manifest.build/privacy" target="_blank" rel="noopener noreferrer">
-                Privacy Policy
-              </a>
-              .
-            </p>
-          </Show>
 
           <div class="modal-card__footer">
             <button

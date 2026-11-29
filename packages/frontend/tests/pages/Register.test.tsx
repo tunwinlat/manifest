@@ -104,10 +104,10 @@ describe('Register', () => {
     expect(container.querySelector('a[href="/login?plan=pro"]')).not.toBeNull();
   });
 
-  it('shows terms and privacy links', () => {
+  it('omits hosted-product terms', () => {
     render(() => <Register />);
-    expect(screen.getByText('Terms')).toBeDefined();
-    expect(screen.getByText('Privacy Policy')).toBeDefined();
+    expect(screen.queryByText('Terms')).toBeNull();
+    expect(screen.queryByText('Privacy Policy')).toBeNull();
   });
 
   it('submits registration form', async () => {
@@ -229,7 +229,7 @@ describe('Register', () => {
     locationSpy.mockRestore();
   });
 
-  it('routes self-hosted email signups through the discovery step', async () => {
+  it('routes self-hosted email signups to the welcome page', async () => {
     mockCheckIsSelfHosted.mockResolvedValue(true);
     mockSignUpEmail.mockResolvedValue({ error: null });
     const { container } = render(() => <Register />);
@@ -248,12 +248,12 @@ describe('Register', () => {
         name: 'Test',
         email: 'test@test.com',
         password: 'pass123',
-        callbackURL: '/discovery?next=%2Fwelcome',
+        callbackURL: '/welcome',
       });
     });
   });
 
-  it('routes self-hosted social signups through the discovery step', async () => {
+  it('routes self-hosted social signups to the welcome page', async () => {
     mockCheckIsSelfHosted.mockResolvedValue(true);
     mockCheckSocialProviders.mockResolvedValue(['github']);
     render(() => <Register />);
@@ -262,12 +262,22 @@ describe('Register', () => {
 
     expect(mockSignInSocial).toHaveBeenCalledWith({
       provider: 'github',
-      callbackURL: '/discovery?next=%2Fwelcome&signup=1',
+      callbackURL: '/welcome',
       errorCallbackURL: '/login?oauth=failed',
     });
   });
 
-  it('redirects self-hosted token signups to the discovery step', async () => {
+  it('resumes signed MCP authorization after social signup', async () => {
+    mockLocationSearch = '?client_id=cli&redirect_uri=https%3A%2F%2Fclient.example%2Fcb&ba_param=client_id&ba_param=redirect_uri&sig=signed';
+    mockCheckSocialProviders.mockResolvedValue(['github']);
+    render(() => <Register />);
+    await fireEvent.click(await screen.findByText('Continue with GitHub'));
+    expect(mockSignInSocial).toHaveBeenCalledWith(expect.objectContaining({
+      callbackURL: '/api/auth/oauth2/authorize' + mockLocationSearch,
+    }));
+  });
+
+  it('redirects self-hosted token signups to the welcome page', async () => {
     const locationSpy = vi.spyOn(window, 'location', 'get').mockReturnValue({
       ...window.location,
       href: '',
@@ -291,10 +301,10 @@ describe('Register', () => {
     });
     fireEvent.submit(container.querySelector('form')!);
     await vi.waitFor(() => {
-      expect(hrefSetter).toHaveBeenCalledWith('/discovery?next=%2Fwelcome');
+      expect(hrefSetter).toHaveBeenCalledWith('/welcome');
     });
     // The pending marker lets the guards route Back presses to the form.
-    expect(localStorage.getItem('manifest_discovery_pending_u1')).toBe('/welcome');
+    expect(localStorage.getItem('manifest_discovery_pending_u1')).toBeNull();
 
     locationSpy.mockRestore();
   });

@@ -1,6 +1,6 @@
 import { isSelfHosted } from '../common/utils/detect-self-hosted';
 import { isPrivacyMode } from '../common/utils/privacy-mode';
-import { readManifestVersion, UNKNOWN_VERSION } from '../telemetry/telemetry.config';
+import { readManifestVersion, UNKNOWN_VERSION } from './manifest-version';
 
 /**
  * The GitHub releases the Docker publish job creates for every version. They
@@ -9,8 +9,8 @@ import { readManifestVersion, UNKNOWN_VERSION } from '../telemetry/telemetry.con
  * the newest and count how far behind an install is (capped at 100).
  */
 export const RELEASES_PAGE_SIZE = 100;
-export const RELEASES_URL = `https://api.github.com/repos/mnfst/llm-gateway/releases?per_page=${RELEASES_PAGE_SIZE}`;
-export const UPGRADE_DOCS_URL = 'https://manifest.build/llm-gateway/docs/self-hosted/#upgrading';
+export const RELEASES_URL = `https://api.github.com/repos/tunwinlat/manifest/releases?per_page=${RELEASES_PAGE_SIZE}`;
+export const UPGRADE_DOCS_URL = 'https://github.com/tunwinlat/manifest/blob/main/docker/DOCKER_README.md#upgrading';
 export const UPGRADE_COMMAND = 'docker compose pull && docker compose up -d';
 
 export interface VersionCheckConfig {
@@ -97,9 +97,9 @@ export function summarizeReleases(body: unknown, current: string): ReleaseSummar
 
 /** Website changelog, scrolled to that version's entry. */
 export function changelogUrlFor(version: string): string {
-  return `https://manifest.build/changelog/#v${version.replace(/\./g, '-')}`;
+  return githubReleaseUrlFor(version);
 }
 
 export function githubReleaseUrlFor(version: string): string {
-  return `https://github.com/mnfst/llm-gateway/releases/tag/${encodeURIComponent(`manifest@${version}`)}`;
+  return `https://github.com/tunwinlat/manifest/releases/tag/${encodeURIComponent(`manifest@${version}`)}`;
 }

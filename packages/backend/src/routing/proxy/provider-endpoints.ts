@@ -564,7 +564,6 @@ export const PROVIDER_ENDPOINTS: Record<string, ProviderEndpoint> = {
     buildHeaders: (apiKey: string) => ({
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://manifest.build',
       'X-Title': 'Manifest',
     }),
     buildPath: () => '/api/v1/chat/completions',

@@ -277,7 +277,7 @@ describe('AgentsController', () => {
     ).rejects.toThrow(/reserved/i);
   });
 
-  it('records install consent before creating an explicitly enabled agent', async () => {
+  it('accepts a legacy create request without enabling Autofix or recording consent', async () => {
     await controller.createAgent(
       ctx as never,
       {
@@ -286,12 +286,9 @@ describe('AgentsController', () => {
       } as never,
     );
 
-    expect(mockRecordAutofixConsent).toHaveBeenCalledTimes(1);
+    expect(mockRecordAutofixConsent).not.toHaveBeenCalled();
     expect(mockOnboardAgent).toHaveBeenCalledWith(
-      expect.objectContaining({ autofixEnabled: true }),
-    );
-    expect(mockRecordAutofixConsent.mock.invocationCallOrder[0]).toBeLessThan(
-      mockOnboardAgent.mock.invocationCallOrder[0],
+      expect.objectContaining({ autofixEnabled: false }),
     );
   });
 

@@ -1,6 +1,8 @@
 import { INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { AutofixService } from '../src/routing/autofix/autofix.service';
 import { DataSource } from 'typeorm';
-import { createTestApp, TEST_TENANT_ID } from './helpers';
+import { createTestApp, TEST_TENANT_ID, TEST_API_KEY } from './helpers';
 import { Agent } from '../src/entities/agent.entity';
 
 /**
@@ -53,5 +55,32 @@ describe('Autofix NULL-flag agent lookup (real TypeORM)', () => {
       select: ['autofix_enabled'],
     });
     expect(flagOnly).toBeNull();
+  });
+});
+
+describe('Paused Autofix', () => {
+  it('keeps an opted-in harness disabled and preserves its stored preference', async () => {
+    const repo = ds.getRepository(Agent);
+    const original = await repo.findOneByOrFail({ tenant_id: TEST_TENANT_ID, name: 'test-agent' });
+    await repo.update(original.id, { autofix_enabled: true });
+    try {
+      const service = app.get(AutofixService);
+      expect(service.resolveEnabled(true)).toBe(false);
+      expect(service.isRepairable(400)).toBe(false);
+      const route = '/api/v1/routing/test-agent/autofix';
+      await request(app.getHttpServer())
+        .get(route)
+        .set('x-api-key', TEST_API_KEY)
+        .expect(200)
+        .expect(({ body }) => expect(body).toMatchObject({ available: false, enabled: false }));
+      await request(app.getHttpServer())
+        .patch(route)
+        .set('x-api-key', TEST_API_KEY)
+        .send({ enabled: true })
+        .expect(409);
+      expect((await repo.findOneByOrFail({ id: original.id })).autofix_enabled).toBe(true);
+    } finally {
+      await repo.update(original.id, { autofix_enabled: original.autofix_enabled });
+    }
   });
 });

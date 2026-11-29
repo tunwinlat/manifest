@@ -1,3 +1,4 @@
+import { AUTOFIX_AVAILABLE } from 'manifest-shared';
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import {
   Show,
@@ -25,12 +26,11 @@ import {
 import { providerIcon } from './ProviderIcon.jsx';
 import DuplicateAgentModal from './DuplicateAgentModal.jsx';
 
-const GITHUB_REPO = 'mnfst/llm-gateway';
+const GITHUB_REPO = 'tunwinlat/manifest';
 const STAR_DISMISSED_KEY = 'github-star-dismissed';
 const STAR_CACHE_KEY = 'github-star-count';
 const STAR_CACHE_TS_KEY = 'github-star-ts';
 const STAR_CACHE_TTL = 3600000; // 1 hour
-const DOCS_BASE_URL = 'https://manifest.build/llm-gateway/docs';
 
 interface HeaderProps {
   showMobileNavToggle?: boolean;
@@ -96,19 +96,6 @@ const Header: Component<HeaderProps> = (props) => {
 
   const user = () => session()?.data?.user;
   const effectiveName = () => user()?.name ?? 'User';
-  const docsUrl = () => {
-    const p = location.pathname;
-    if (p.includes('/guardrails') || p.includes('/limits')) return `${DOCS_BASE_URL}/observability/`;
-    if (p.includes('/routing')) return `${DOCS_BASE_URL}/llm-gateway/`;
-    if (p.startsWith('/providers/subscriptions')) {
-      return `${DOCS_BASE_URL}/providers/subscription-based-providers/`;
-    }
-    if (p.startsWith('/providers/usage-based'))
-      return `${DOCS_BASE_URL}/providers/api-key-providers/`;
-    if (p.startsWith('/providers/local')) return `${DOCS_BASE_URL}/providers/local-models/`;
-    if (p.includes('/providers')) return `${DOCS_BASE_URL}/providers/api-key-providers/`;
-    return `${DOCS_BASE_URL}/introduction/`;
-  };
 
   const initials = () => {
     const name = effectiveName();
@@ -281,7 +268,12 @@ const Header: Component<HeaderProps> = (props) => {
             <span aria-hidden="true" />
           </button>
         </Show>
-        <a href={docsUrl()} target="_blank" rel="noopener noreferrer" class="header__docs-link">
+        <a
+          href={`https://github.com/${GITHUB_REPO}#readme`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="header__docs-link"
+        >
           <svg
             width="13"
             height="13"
@@ -298,7 +290,9 @@ const Header: Component<HeaderProps> = (props) => {
           </svg>
           Docs
         </a>
-        <NotificationBell />
+        <Show when={AUTOFIX_AVAILABLE}>
+          <NotificationBell />
+        </Show>
         <Show when={!starDismissed()}>
           <div class="header__star-separator" />
           <div class="header__github-star">

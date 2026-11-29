@@ -40,21 +40,9 @@ describe('AuthGuard', () => {
     mockLocation = { pathname: '/', search: '' };
   });
 
-  it('redirects to the discovery step when it is still pending for the user', async () => {
+  it('ignores an obsolete pending survey marker', async () => {
     localStorage.setItem('manifest_discovery_pending_u1', '/welcome');
-    render(() => (
-      <AuthGuard>
-        <span>Protected content</span>
-      </AuthGuard>
-    ));
-    await vi.waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/discovery?next=%2Fwelcome', { replace: true });
-    });
-  });
-
-  it('does not redirect away from the discovery page itself while pending', async () => {
-    localStorage.setItem('manifest_discovery_pending_u1', '/welcome');
-    mockLocation = { pathname: '/discovery', search: '?next=%2Fwelcome' };
+    mockLocation = { pathname: '/harnesses', search: '' };
     render(() => (
       <AuthGuard>
         <span>Protected content</span>

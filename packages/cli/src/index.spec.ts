@@ -112,7 +112,7 @@ describe('run', () => {
     expect(USAGE).toMatch(/agent key show <name> \[--raw\]/);
     // --enabled belongs to `set`, not `get`.
     expect(USAGE).toContain(
-      'mnfst routing autofix get <agent> | mnfst routing autofix set <agent> --enabled true|false',
+      'mnfst routing autofix get <agent> | mnfst routing autofix set <agent> --enabled false',
     );
     expect(USAGE).toContain(
       'mnfst routing recording get <agent> | mnfst routing recording set <agent> --enabled true|false',
@@ -123,10 +123,6 @@ describe('run', () => {
     );
   });
 
-  it('usage names the persistent anonymous install id in the telemetry notice', () => {
-    expect(USAGE).toContain('~/.config/manifest/telemetry-id');
-    expect(USAGE).toContain('MANIFEST_TELEMETRY_DISABLED=1');
-  });
 });
 
 describe('version constant', () => {

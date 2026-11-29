@@ -151,7 +151,6 @@ describe('ProxyController', () => {
   let modelsDevSync: { lookupModelCapabilities: jest.Mock };
   let recorder: ProxyMessageRecorder;
   let planService: { assertWithinRequestLimit: jest.Mock };
-  let observationReporter: { report: jest.Mock };
   let recordingConfig: { isRecording: jest.Mock };
   let attemptRecording: { available: boolean; save: jest.Mock };
   let contentGuardrails: { checkRequest: jest.Mock; auditResponse: jest.Mock };
@@ -198,7 +197,6 @@ describe('ProxyController', () => {
       checkRequest: jest.fn().mockResolvedValue(undefined),
       auditResponse: jest.fn().mockResolvedValue(undefined),
     };
-    observationReporter = { report: jest.fn() };
     recordingConfig = { isRecording: jest.fn().mockResolvedValue(false) };
     attemptRecording = {
       available: true,
@@ -234,7 +232,6 @@ describe('ProxyController', () => {
       new ReasoningContentCache(),
       modelDiscovery as never,
       planService as never,
-      observationReporter as never,
       providerParamSpecs as never,
       modelsDevSync as never,
       contentGuardrails as never,
@@ -1857,105 +1854,6 @@ describe('ProxyController', () => {
         model: 'gpt-4o',
       }),
     });
-  });
-
-  it('should report the provider-facing body and API mode to Phoenix', async () => {
-    const wireRequestBody = {
-      model: 'claude-opus-4-8',
-      messages: [{ role: 'user', content: 'test' }],
-      thinking: { type: 'adaptive', budget_tokens: 8192 },
-    };
-    proxyService.proxyRequest.mockResolvedValue({
-      forward: {
-        response: new Response('{"error":"invalid thinking"}', { status: 400 }),
-        wireRequestBody,
-        wireRequestUrl: 'https://api.anthropic.com/v1/messages',
-        wireFormat: 'anthropic_messages',
-        wireApiMode: 'messages',
-        retryWireBody: jest.fn(),
-        isGoogle: false,
-        isAnthropic: true,
-        isChatGpt: false,
-      },
-      meta: {
-        tier: 'standard',
-        model: 'claude-opus-4-8',
-        provider: 'Anthropic',
-        auth_type: 'api_key',
-        confidence: 0.8,
-        reason: 'scored',
-      },
-    });
-
-    const req = mockRequest({
-      model: 'auto',
-      messages: [{ role: 'user', content: 'test' }],
-    });
-    const { res } = mockResponse();
-
-    await controller.chatCompletions(req as never, res as never);
-
-    expect(observationReporter.report).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'claude-opus-4-8',
-        provider: 'Anthropic',
-        authType: 'api_key',
-        apiMode: 'messages',
-        requestBody: wireRequestBody,
-        providerWire: {
-          format: 'anthropic_messages',
-          url: 'https://api.anthropic.com/v1/messages',
-          body: wireRequestBody,
-        },
-      }),
-    );
-    expect(observationReporter.report.mock.calls[0][0]).not.toHaveProperty('resolvedModel');
-  });
-
-  it('reports native Gemini failures with model metadata outside the exact provider body', async () => {
-    const wireRequestBody = {
-      contents: [{ role: 'user', parts: [{ text: 'test' }] }],
-      generationConfig: { maxOutputTokens: 32000, topP: 1, temperature: 1 },
-    };
-    proxyService.proxyRequest.mockResolvedValue({
-      forward: {
-        response: new Response('{"error":{"message":"model unavailable"}}', { status: 404 }),
-        wireRequestBody,
-        wireRequestUrl:
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
-        wireFormat: 'google_generate_content',
-        wireApiMode: undefined,
-        isGoogle: true,
-        isAnthropic: false,
-        isChatGpt: false,
-      },
-      meta: {
-        tier: 'standard',
-        model: 'gemini-2.5-flash-lite',
-        provider: 'Gemini',
-        auth_type: 'api_key',
-        confidence: 0.8,
-        reason: 'scored',
-      },
-    });
-
-    const req = mockRequest({ model: 'auto', messages: [{ role: 'user', content: 'test' }] });
-    const { res } = mockResponse();
-    await controller.chatCompletions(req as never, res as never);
-
-    expect(observationReporter.report).toHaveBeenCalledWith(
-      expect.objectContaining({
-        model: 'gemini-2.5-flash-lite',
-        apiMode: 'chat_completions',
-        requestBody: wireRequestBody,
-        providerWire: {
-          format: 'google_generate_content',
-          url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
-          body: wireRequestBody,
-        },
-      }),
-    );
-    expect(observationReporter.report.mock.calls[0][0].requestBody).not.toHaveProperty('model');
   });
 
   it('should handle 500 errors from proxyService as friendly chat message', async () => {

@@ -1,5 +1,5 @@
 import { isSelfHosted } from '../common/utils/detect-self-hosted';
-import { readManifestVersion } from '../telemetry/telemetry.config';
+import { readManifestVersion } from './manifest-version';
 import {
   buildVersionCheckConfig,
   changelogUrlFor,
@@ -14,7 +14,7 @@ import {
 jest.mock('../common/utils/detect-self-hosted', () => ({
   isSelfHosted: jest.fn(),
 }));
-jest.mock('../telemetry/telemetry.config', () => ({
+jest.mock('./manifest-version', () => ({
   readManifestVersion: jest.fn(),
   UNKNOWN_VERSION: 'unknown',
 }));
@@ -118,17 +118,17 @@ describe('summarizeReleases', () => {
 
 describe('release URLs', () => {
   it('points changelogUrlFor at the website anchor for that version', () => {
-    expect(changelogUrlFor('6.22.0')).toBe('https://manifest.build/changelog/#v6-22-0');
+    expect(changelogUrlFor('6.22.0')).toBe('https://github.com/tunwinlat/manifest/releases/tag/manifest%406.22.0');
   });
 
   it('points githubReleaseUrlFor at the encoded GitHub release tag', () => {
     expect(githubReleaseUrlFor('6.22.0')).toBe(
-      'https://github.com/mnfst/llm-gateway/releases/tag/manifest%406.22.0',
+      'https://github.com/tunwinlat/manifest/releases/tag/manifest%406.22.0',
     );
   });
 
   it('exposes the documented upgrade instructions', () => {
-    expect(UPGRADE_DOCS_URL).toBe('https://manifest.build/llm-gateway/docs/self-hosted/#upgrading');
+    expect(UPGRADE_DOCS_URL).toBe('https://github.com/tunwinlat/manifest/blob/main/docker/DOCKER_README.md#upgrading');
     expect(UPGRADE_COMMAND).toBe('docker compose pull && docker compose up -d');
   });
 });

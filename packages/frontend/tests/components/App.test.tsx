@@ -38,9 +38,6 @@ vi.mock("../../src/components/AuthGuard.jsx", () => ({
   default: (props: any) => <div data-testid="auth-guard">{props.children}</div>,
 }));
 
-vi.mock("../../src/services/dither-ground.js", () => ({
-  mountDither: () => () => {},
-}));
 
 let mockPrivacyMode = false;
 vi.mock("../../src/services/setup-status.js", () => ({
@@ -190,9 +187,9 @@ describe("App structure", () => {
     expect(main).not.toBeNull();
   });
 
-  it("shows the API Bot banner outside privacy mode", async () => {
+  it("omits upstream promotions outside privacy mode", async () => {
     const { container } = render(() => <App />);
-    await waitFor(() => expect(container.querySelector(".api-bot-banner")).not.toBeNull());
+    await waitFor(() => expect(container.querySelector(".api-bot-banner")).toBeNull());
   });
 
   it("hides the API Bot banner in privacy mode", async () => {

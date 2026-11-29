@@ -19,7 +19,7 @@ function info(overrides: Partial<VersionInfo> = {}): VersionInfo {
     releases_behind: 0,
     release_url: `https://manifest.build/changelog/#v${__MANIFEST_VERSION__.replace(/\./g, '-')}`,
     github_release_url: null,
-    upgrade_docs_url: 'https://manifest.build/llm-gateway/docs/self-hosted/#upgrading',
+    upgrade_docs_url: 'https://github.com/tunwinlat/manifest/blob/main/docker/DOCKER_README.md#upgrading',
     upgrade_command: 'docker compose pull && docker compose up -d',
     check_enabled: true,
     checked_at: '2026-09-04T09:00:00.000Z',
@@ -32,7 +32,7 @@ const newer = () =>
     latest: '9.9.9',
     update_available: true,
     releases_behind: 9,
-    release_url: 'https://manifest.build/changelog/#v9-9-9',
+    release_url: 'https://github.com/tunwinlat/manifest/releases/tag/manifest%409.9.9',
   });
 
 describe('VersionIndicator', () => {
@@ -91,7 +91,7 @@ describe('VersionIndicator', () => {
 
     const changelog = (await findByText('v9.9.9 available')) as HTMLAnchorElement;
     expect(changelog.tagName).toBe('A');
-    expect(changelog.href).toBe('https://manifest.build/changelog/#v9-9-9');
+    expect(changelog.href).toBe('https://github.com/tunwinlat/manifest/releases/tag/manifest%409.9.9');
     expect(changelog.target).toBe('_blank');
     expect(changelog.rel).toContain('noopener');
 

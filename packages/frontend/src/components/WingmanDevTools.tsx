@@ -45,8 +45,7 @@ const WingmanDevTools: Component = () => {
   // origin directly makes every request a local-network request, which Chrome
   // blocks (see wingman-dev-proxy.ts). The literal is only a fallback for a
   // build that didn't define it.
-  const HOSTED_WINGMAN_URL = 'https://wingman.manifest.build';
-  const deriveWingmanBase = (): string => __WINGMAN_URL__ || HOSTED_WINGMAN_URL;
+  const deriveWingmanBase = (): string => __WINGMAN_URL__;
 
   const iframeSrc = () =>
     `${deriveWingmanBase()}?baseUrl=${encodeURIComponent(window.location.origin)}`;

@@ -101,7 +101,7 @@ describe('Upgrade', () => {
     expect(screen.getByText('Budget alerts and notifications')).toBeDefined();
     expect(screen.getByText('Enterprise')).toBeDefined();
     expect(screen.getByText("Let's Talk")).toBeDefined();
-    expect(screen.getByText('Talk to sales')).toBeDefined();
+    expect(screen.getByText('Contact your instance administrator for enterprise options.')).toBeDefined();
     expect(screen.getByText('Upgrade to Pro')).toBeDefined();
   });
 

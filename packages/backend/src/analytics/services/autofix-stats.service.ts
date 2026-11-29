@@ -1,3 +1,5 @@
+import { AUTOFIX_AVAILABLE } from 'manifest-shared';
+import { assertAutofixAvailable } from '../../routing/autofix/autofix-availability';
 import type { AgentScope } from './analytics-scope.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -146,6 +148,7 @@ export class AutofixStatsService {
       // store NULL. Without the consent term those installs get re-prompted
       // after they have already decided.
       needs_enable_all:
+        AUTOFIX_AVAILABLE &&
         enabledAgents.length === 0 &&
         !consented &&
         agents.some((agent) => agent.autofix_enabled == null),
@@ -159,6 +162,7 @@ export class AutofixStatsService {
    * per-agent toggle, which only ever touches one agent.
    */
   async enableAll(tenantId: string): Promise<AutofixStatusResponse> {
+    assertAutofixAvailable();
     // Match getWorkspaceStatus: only live, non-playground agents. Soft-deleted
     // rows must keep whatever they had — resurrecting them later shouldn't
     // surprise the operator with Autofix flipped on.

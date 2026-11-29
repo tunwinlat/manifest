@@ -18,7 +18,7 @@ describe("WingmanDevTools", () => {
   let originalOpen: typeof window.open;
 
   beforeEach(() => {
-    globalThis.__WINGMAN_URL__ = "";
+    globalThis.__WINGMAN_URL__ = "http://localhost:3002";
     globalThis.__DEV_MODE__ = true;
     localStorage.clear();
     originalOpen = window.open;
@@ -66,14 +66,14 @@ describe("WingmanDevTools", () => {
     expect(localStorage.getItem(STORAGE_OPEN)).toBe("0");
   });
 
-  it("points the iframe at the hosted Wingman with a pre-filled baseUrl", () => {
+  it("points the iframe at the configured Wingman with a pre-filled baseUrl", () => {
     localStorage.setItem(STORAGE_OPEN, "1");
     const { container } = render(() => <WingmanDevTools />);
     const iframe = container.querySelector(
       ".wingman-drawer__frame",
     ) as HTMLIFrameElement;
     expect(iframe).not.toBeNull();
-    expect(iframe.src.startsWith("https://wingman.manifest.build/")).toBe(true);
+    expect(iframe.src.startsWith("http://localhost:3002/")).toBe(true);
     expect(iframe.src).toContain(
       "baseUrl=" + encodeURIComponent("http://localhost:11096"),
     );

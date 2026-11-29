@@ -1,7 +1,7 @@
 import { fetchJson, fetchMutate, type FetchJsonOptions } from './core.js';
 import type { AutofixStatus } from 'manifest-shared';
 
-/** A deterministic edit Phoenix applied to heal a request. */
+/** A deterministic edit Autofix applied to heal a request. */
 export interface AutofixOperation {
   type: string;
   from?: string;
@@ -13,7 +13,7 @@ export interface AutofixDecision {
   issueId: string | null;
   patchId: string | null;
   healAttemptId: string | null;
-  /** Phoenix's human-readable "why" for the fix (null for pre-explanation rows). */
+  /** Autofix's human-readable "why" for the fix (null for pre-explanation rows). */
   explanation?: {
     summary: string;
     operations: Array<{ type: string; detail: string }>;
@@ -95,7 +95,7 @@ export interface MessageDetailResponse {
     autofix_applied: boolean;
     autofix_role: string | null;
     autofix_operations: AutofixOperation[] | null;
-    /** Phoenix's decision behind this provider attempt. */
+    /** Autofix's decision behind this provider attempt. */
     autofix_decision: AutofixDecision | null;
     /** The paired row (failed original ↔ successful retry), for the visual link. */
     autofix_sibling: { id: string; role: string | null; status: string } | null;

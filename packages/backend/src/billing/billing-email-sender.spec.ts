@@ -68,11 +68,11 @@ describe('billing-email-sender', () => {
     });
 
     it('falls back to the default address', () => {
-      expect(getBillingEmailFrom()).toBe('noreply@manifest.build');
+      expect(getBillingEmailFrom()).toBe('noreply@localhost');
     });
 
     it('falls back when explicit is null', () => {
-      expect(getBillingEmailFrom(null)).toBe('noreply@manifest.build');
+      expect(getBillingEmailFrom(null)).toBe('noreply@localhost');
     });
   });
 
@@ -87,15 +87,15 @@ describe('billing-email-sender', () => {
     });
 
     it('falls back to the default app URL', () => {
-      expect(getBillingAppUrl()).toBe('https://app.manifest.build');
+      expect(getBillingAppUrl()).toBe('http://localhost:2099');
     });
 
     it('falls back when explicit is null', () => {
-      expect(getBillingAppUrl(null)).toBe('https://app.manifest.build');
+      expect(getBillingAppUrl(null)).toBe('http://localhost:2099');
     });
 
     it('returns the default when stripping slashes yields empty', () => {
-      expect(getBillingAppUrl('///')).toBe('https://app.manifest.build');
+      expect(getBillingAppUrl('///')).toBe('http://localhost:2099');
     });
   });
 
@@ -141,8 +141,8 @@ describe('billing-email-sender', () => {
         planName: 'Pro',
         previousPlanName: null,
         periodEnd: null,
-        appUrl: 'https://app.manifest.build',
-        manageBillingUrl: 'https://app.manifest.build/account',
+        appUrl: 'http://localhost:2099',
+        manageBillingUrl: 'http://localhost:2099/account',
       };
       const result = await sendSubscriptionPlanEmail('ada@example.com', props);
 
@@ -153,7 +153,7 @@ describe('billing-email-sender', () => {
         subject: 'Your Manifest Pro plan is active',
         html: '<html>rendered</html>',
         text: 'plain text',
-        from: 'Manifest <noreply@manifest.build>',
+        from: 'Manifest <noreply@localhost>',
       });
     });
 
@@ -164,8 +164,8 @@ describe('billing-email-sender', () => {
         planName: 'Free',
         previousPlanName: 'Pro',
         periodEnd: null,
-        appUrl: 'https://app.manifest.build',
-        manageBillingUrl: 'https://app.manifest.build/account',
+        appUrl: 'http://localhost:2099',
+        manageBillingUrl: 'http://localhost:2099/account',
       };
       await sendSubscriptionPlanEmail('ada@example.com', props, 'custom@manifest.build');
 
@@ -185,7 +185,7 @@ describe('billing-email-sender', () => {
         used: 10000,
         limit: 10000,
         periodEnd: '2026-08-01T00:00:00.000Z',
-        appUrl: 'https://app.manifest.build',
+        appUrl: 'http://localhost:2099',
       };
       const result = await sendPlanUsageEmail('ada@example.com', props);
 
@@ -196,7 +196,7 @@ describe('billing-email-sender', () => {
         subject: 'Your Manifest monthly request limit has been reached',
         html: '<html>rendered</html>',
         text: 'plain text',
-        from: 'Manifest <noreply@manifest.build>',
+        from: 'Manifest <noreply@localhost>',
       });
     });
 
@@ -207,7 +207,7 @@ describe('billing-email-sender', () => {
         used: 8000,
         limit: 10000,
         periodEnd: '2026-08-01T00:00:00.000Z',
-        appUrl: 'https://app.manifest.build',
+        appUrl: 'http://localhost:2099',
       };
       await sendPlanUsageEmail('ada@example.com', props, 'custom@manifest.build');
 

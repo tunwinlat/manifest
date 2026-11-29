@@ -74,7 +74,7 @@ function MiscategorizeControl(props: {
 }
 
 /**
- * Human-readable description of a Phoenix operation.
+ * Human-readable description of a Autofix operation.
  */
 function describeOperation(op: AutofixOperation): string {
   switch (op.type) {
@@ -107,12 +107,12 @@ function describeOperation(op: AutofixOperation): string {
 
 /**
  * Autofix card. Shows the branding, a human phrase, the operation details,
- * Phoenix IDs, and a link to the paired row.
+ * Autofix IDs, and a link to the paired row.
  */
 export function AutofixSection(props: {
   role: string | null;
   operations: AutofixOperation[] | null;
-  phoenix: {
+  repairDecision: {
     status: string | null;
     issueId: string | null;
     patchId: string | null;
@@ -127,9 +127,9 @@ export function AutofixSection(props: {
   onOpenMessage?: (id: string) => void;
 }): JSX.Element {
   const isOriginal = () => props.role === 'original';
-  // Prefer Phoenix's own explanation (authoritative, built from the real edit) over
+  // Prefer Autofix's own explanation (authoritative, built from the real edit) over
   // our generic phrase and locally re-derived operation prose.
-  const explanation = () => props.phoenix?.explanation ?? null;
+  const explanation = () => props.repairDecision?.explanation ?? null;
   const phrase = () => {
     const summary = explanation()?.summary;
     if (summary) return summary;
@@ -139,7 +139,7 @@ export function AutofixSection(props: {
       ? 'This request failed. Manifest repaired it automatically and retried.'
       : 'This request failed. Autofix tried but could not find a repair.';
   };
-  // One row per edit: Phoenix's per-op detail when present, else our local fallback.
+  // One row per edit: Autofix's per-op detail when present, else our local fallback.
   const fixRows = (): Array<{ type: string; detail: string }> => {
     const ex = explanation();
     if (ex && ex.operations.length > 0) return ex.operations;
@@ -187,19 +187,19 @@ export function AutofixSection(props: {
 
         <Show
           when={
-            props.phoenix &&
-            (props.phoenix.issueId || props.phoenix.patchId || props.phoenix.healAttemptId)
+            props.repairDecision &&
+            (props.repairDecision.issueId || props.repairDecision.patchId || props.repairDecision.healAttemptId)
           }
         >
           <div class="autofix-card__ids">
-            <Show when={props.phoenix!.issueId}>
-              <span>Issue {props.phoenix!.issueId!.slice(0, 8)}</span>
+            <Show when={props.repairDecision!.issueId}>
+              <span>Issue {props.repairDecision!.issueId!.slice(0, 8)}</span>
             </Show>
-            <Show when={props.phoenix!.patchId}>
-              <span>Patch {props.phoenix!.patchId!.slice(0, 8)}</span>
+            <Show when={props.repairDecision!.patchId}>
+              <span>Patch {props.repairDecision!.patchId!.slice(0, 8)}</span>
             </Show>
-            <Show when={props.phoenix!.healAttemptId}>
-              <span>Heal-attempt {props.phoenix!.healAttemptId!.slice(0, 8)}</span>
+            <Show when={props.repairDecision!.healAttemptId}>
+              <span>Heal-attempt {props.repairDecision!.healAttemptId!.slice(0, 8)}</span>
             </Show>
           </div>
         </Show>
@@ -686,7 +686,7 @@ export default function MessageDetails(props: MessageDetailsProps): JSX.Element 
                       <AutofixSection
                         role={m.autofix_role}
                         operations={m.autofix_operations}
-                        phoenix={m.autofix_decision}
+                        repairDecision={m.autofix_decision}
                         sibling={m.autofix_sibling}
                         onOpenMessage={props.onOpenMessage}
                       />

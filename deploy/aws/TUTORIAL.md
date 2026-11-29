@@ -17,7 +17,7 @@ The default template exposes Manifest over HTTP on the generated load balancer D
 Open [AWS CloudShell](https://console.aws.amazon.com/cloudshell/home), choose the region you want to deploy into, then run:
 
 ```bash
-git clone https://github.com/mnfst/llm-gateway.git
+git clone https://github.com/tunwinlat/manifest.git
 cd llm-gateway
 AWS_REGION=us-east-1 ./deploy/aws/deploy.sh
 ```
@@ -34,7 +34,7 @@ The deploy script exposes the common settings as environment variables:
 STACK_NAME=manifest \
 SERVICE_NAME=manifest \
 AWS_REGION=us-east-1 \
-IMAGE_URL=docker.io/manifestdotbuild/manifest:6 \
+IMAGE_URL=ghcr.io/tunwinlat/manifest:latest \
 DATABASE_INSTANCE_CLASS=db.t4g.micro \
 DESIRED_COUNT=1 \
 ./deploy/aws/deploy.sh
@@ -94,10 +94,3 @@ aws cloudformation wait stack-delete-complete --region us-east-1 --stack-name ma
 ```
 
 If you deployed with `DATABASE_DELETION_PROTECTION=true`, redeploy with `DATABASE_DELETION_PROTECTION=false` before deleting the stack.
-
-## Quick-create button
-
-The README badge opens AWS CloudFormation quick-create with the published template:
-
-- Template URL: `https://mnfst-manifest-deploy-templates.s3.us-east-1.amazonaws.com/manifest.yaml`
-- Quick-create URL: `https://console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/quickcreate?stackName=manifest&templateURL=https%3A%2F%2Fmnfst-manifest-deploy-templates.s3.us-east-1.amazonaws.com%2Fmanifest.yaml`

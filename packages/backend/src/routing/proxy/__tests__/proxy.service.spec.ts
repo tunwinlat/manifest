@@ -1,3 +1,6 @@
+// Exercise the parked repair engine independently of the release-wide pause.
+jest.mock('manifest-shared', () => ({ ...jest.requireActual('manifest-shared'), AUTOFIX_AVAILABLE: true }));
+
 import { ManifestError } from '../../../common/errors/manifest-error';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -1079,9 +1082,8 @@ describe('ProxyService — orchestration', () => {
   });
 
   describe('autofix healed streaming retry', () => {
-    // The real AutofixService, so the request verdict and the Phoenix outcome
-    // report are the ones production derives from the retry.
-    let healingClient: { heal: jest.Mock; reportOutcome: jest.Mock };
+    // Exercise the same retry verdict and stored attempt as production.
+    let healingClient: { heal: jest.Mock };
 
     beforeEach(() => {
       // clearAllMocks keeps implementations; start each test from a clean peek.
@@ -1094,7 +1096,6 @@ describe('ProxyService — orchestration', () => {
           healAttemptId: 'heal-1',
           healedBody: { model: 'gpt-4o', max_tokens: 5 },
         }),
-        reportOutcome: jest.fn().mockResolvedValue({ healAttemptId: 'heal-1' }),
       };
       const realAutofix = new AutofixService(
         healingClient as unknown as HealingClient,
@@ -1158,16 +1159,7 @@ describe('ProxyService — orchestration', () => {
       expect(deriveAutofixStatus(result.autofix)).toBe('retry_failed');
       const retry = result.autofix?.chain.find((entry) => entry.origin === 'autofix');
       expect(retry?.http_status).toBe(502);
-      expect(healingClient.reportOutcome).toHaveBeenCalledWith(
-        'heal-1',
-        expect.objectContaining({
-          retryStatusCode: 502,
-          error: expect.objectContaining({
-            message: expect.stringContaining('No data within 15000ms'),
-          }),
-        }),
-        expect.anything(),
-      );
+      expect(retry?.error?.message).toContain('No data within 15000ms');
     });
 
     it('still credits Autofix when the healed stream delivers data', async () => {
@@ -1178,11 +1170,6 @@ describe('ProxyService — orchestration', () => {
       expect(result.meta.fallbackFromModel).toBeUndefined();
       expect(result.forward.response.status).toBe(200);
       expect(deriveAutofixStatus(result.autofix)).toBe('retry_succeeded');
-      expect(healingClient.reportOutcome).toHaveBeenCalledWith(
-        'heal-1',
-        { retryStatusCode: 200 },
-        expect.anything(),
-      );
       expect(fallbackService.tryFallbacks).not.toHaveBeenCalled();
     });
 

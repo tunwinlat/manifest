@@ -7,10 +7,7 @@ catalog. The catalog is metadata: it describes which request parameters Manifest
 can configure for a provider/auth/model tuple. User-selected values still live in
 `agent_model_params`.
 
-The runtime source is the versioned `modelparams` npm package, generated from
-the same modelparams.dev catalog. Manifest loads that package catalog at runtime
-and keeps provider/auth/model route matching inside
-`ProviderParamSpecService`.
+The gateway ships its [parameter catalog](../packages/backend/src/catalogs/model-parameters.json) with the backend. `ProviderParamSpecService` matches provider, authentication method and model against this catalog. Operators can supply a refresh URL through `MODELPARAMS_API_URL`.
 
 The executable validator is `isParamApplicability` in
 `packages/shared/src/provider-params-spec.ts`. Any schema change must update:

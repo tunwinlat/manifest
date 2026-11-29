@@ -60,8 +60,8 @@ describe('VersionCheckService', () => {
       latest: '6.22.0',
       update_available: true,
       releases_behind: 1,
-      release_url: 'https://manifest.build/changelog/#v6-22-0',
-      github_release_url: 'https://github.com/mnfst/llm-gateway/releases/tag/manifest%406.22.0',
+      release_url: 'https://github.com/tunwinlat/manifest/releases/tag/manifest%406.22.0',
+      github_release_url: 'https://github.com/tunwinlat/manifest/releases/tag/manifest%406.22.0',
       upgrade_docs_url: UPGRADE_DOCS_URL,
       upgrade_command: UPGRADE_COMMAND,
       check_enabled: true,
@@ -106,7 +106,7 @@ describe('VersionCheckService', () => {
     expect(info.latest).toBe('6.21.1');
     expect(info.update_available).toBe(false);
     expect(info.releases_behind).toBe(0);
-    expect(info.release_url).toBe('https://manifest.build/changelog/#v6-21-1');
+    expect(info.release_url).toBe('https://github.com/tunwinlat/manifest/releases/tag/manifest%406.21.1');
   });
 
   it('reports no update when running a version newer than the latest release', async () => {

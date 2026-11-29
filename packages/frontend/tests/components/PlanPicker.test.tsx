@@ -29,7 +29,6 @@ describe('PlanPicker', () => {
 
     expect(screen.getByText('1,234 used this month')).toBeDefined();
     expect(screen.getByText(`${FREE_REQUEST_LIMIT_LABEL} routed requests / month`)).toBeDefined();
-    expect(screen.getByText('Community support via Discord')).toBeDefined();
 
     fireEvent.click(container.querySelector('.plan-picker__cta')!);
 
@@ -45,7 +44,7 @@ describe('PlanPicker', () => {
     expect(container.querySelector('.plan-picker__cta')).toBeNull();
   });
 
-  it('renders enterprise details and the sales link', () => {
+  it('renders enterprise contact guidance', () => {
     const { container } = render(() => <PlanPicker proPrice={null} onSelect={vi.fn()} />);
     const enterpriseCard = container.querySelectorAll<HTMLButtonElement>('.plan-picker__card')[2];
 
@@ -53,11 +52,7 @@ describe('PlanPicker', () => {
 
     expect(screen.getByText('Custom')).toBeDefined();
     expect(screen.getByText('SSO / SAML')).toBeDefined();
-    const link = container.querySelector('.plan-picker__cta') as HTMLAnchorElement;
-    expect(link.textContent).toBe('Talk to sales');
-    expect(link.getAttribute('href')).toBe('https://manifest.build/pricing');
-    expect(link.getAttribute('target')).toBe('_blank');
-    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(screen.getByText('Contact your instance administrator for enterprise options.')).toBeDefined();
   });
 
   it('falls back to a Pro label and disables the CTA while busy', () => {

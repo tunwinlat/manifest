@@ -152,7 +152,10 @@ beforeAll(async () => {
     }
     if (PRIMARY_HOSTS.has(hostname)) {
       calls.push({ url, status: primaryStatus });
-      return new Response(JSON.stringify({ error: { message: 'overloaded' } }), {
+      const error = primaryStatus === 400
+        ? { message: 'Unknown parameter max_tokens', code: 'unknown_parameter', param: 'max_tokens' }
+        : { message: 'overloaded' };
+      return new Response(JSON.stringify({ error }), {
         status: primaryStatus,
         headers: { 'content-type': 'application/json' },
       });
@@ -267,6 +270,21 @@ describe('Proxy fallback success — auth_type/cost_usd attribution (#1173)', ()
     if (!primaryFailure) throw new Error('unreachable');
     expect(primaryFailure.auth_type).toBe('api_key');
     expect(primaryFailure.model).toBe(PRIMARY_MODEL);
+  });
+
+  it('uses the fallback without retrying a repairable error on an opted-in harness', async () => {
+    primaryStatus = 400;
+    await app.get(DataSource).query('UPDATE agents SET autofix_enabled = true WHERE id = $1', [TEST_AGENT_ID]);
+    app.get(RoutingCacheService).invalidateAgent(TEST_AGENT_ID);
+
+    const res = await request(app.getHttpServer())
+      .post('/v1/chat/completions')
+      .set('Authorization', `Bearer ${TEST_OTLP_KEY}`)
+      .send({ messages: [{ role: 'user', content: 'hello' }], max_tokens: 128 })
+      .expect(200);
+
+    expect(res.headers['x-manifest-fallback-from']).toBe(PRIMARY_MODEL);
+    expect(calls.map((c) => c.status)).toEqual([400, 200]);
   });
 
   it('falls back when the primary upstream returns 401', async () => {

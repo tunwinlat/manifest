@@ -21,7 +21,7 @@ export function getBillingEmailFrom(explicit?: string | null): string {
     explicit ||
     process.env['EMAIL_FROM'] ||
     process.env['NOTIFICATION_FROM_EMAIL'] ||
-    'noreply@manifest.build'
+    'noreply@localhost'
   );
 }
 

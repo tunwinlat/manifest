@@ -183,7 +183,7 @@ export interface ProxyResult {
   autofix?: AutofixRecord;
   /**
    * Autofix audit for the winning fallback hop. Separate from {@link autofix}
-   * (which is the primary's) so a recovered fallback's Phoenix metadata is
+   * (which is the primary's) so a recovered fallback's Autofix metadata is
    * recorded without overwriting the primary's attribution.
    */
   fallbackAutofix?: AutofixRecord;
@@ -834,7 +834,7 @@ export class ProxyService {
     const retry = await this.sendHealedRetry(healedBody, originalForward, ctx);
     // Autofix judges the patch by this response. A streaming 200 that never
     // produces a byte is not a working patch: warm it up here, so the Autofix
-    // verdict and the outcome reported to Phoenix see the stall, and the
+    // verdict and the outcome reported to Autofix see the stall, and the
     // fallback chain runs from a failed retry instead of a "healed" one.
     if (!ctx.stream || !retry.response.ok || !retry.response.body) return retry;
     const warmup = await peekStream(retry.response.body, STREAM_WARMUP_MS);
@@ -863,9 +863,9 @@ export class ProxyService {
     const originalModel = originalForward.wireRequestBody?.model;
     const healedModel = typeof healedBody.model === 'string' ? healedBody.model : undefined;
     if (healedModel && healedModel !== originalModel) {
-      // Phoenix speaks in provider-native model ids. Manifest owns the public
+      // Autofix speaks in provider-native model ids. Manifest owns the public
       // `-subscription` route syntax, so add it only while resolving the healed
-      // retry. The helper is idempotent for older Phoenix patches that already
+      // retry. The helper is idempotent for older Autofix patches that already
       // carry the legacy route id.
       const routingBody =
         ctx.authType === 'subscription'
@@ -1102,7 +1102,7 @@ export class ProxyService {
           async () => {
             const scoringBody = resolveChatBody ? await resolveChatBody() : body;
             // Not guaranteed to be an array here: a healed body reaches this
-            // path without validatePayload after Phoenix rewrites it.
+            // path without validatePayload after Autofix rewrites it.
             const messages = (
               Array.isArray(scoringBody.messages) ? scoringBody.messages : []
             ) as ScorerMessage[];

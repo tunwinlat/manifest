@@ -96,7 +96,8 @@ const { MOCK_FREE_PLAN_REQUESTS_PER_MONTH } = vi.hoisted(() => ({
   MOCK_FREE_PLAN_REQUESTS_PER_MONTH: 10_000,
 }));
 
-vi.mock('manifest-shared', () => ({
+vi.mock('manifest-shared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('manifest-shared')>()),
   AGENT_CATEGORIES: ['personal', 'app', 'coding'],
   FREE_PLAN_REQUESTS_PER_MONTH: MOCK_FREE_PLAN_REQUESTS_PER_MONTH,
   PLAN_LIMITS: {
@@ -218,7 +219,7 @@ describe('Workspace AddAgentModal - name validation', () => {
         name: 'spaced-out',
         agent_category: 'personal',
         agent_platform: 'openclaw',
-        autofix_enabled: true,
+        autofix_enabled: false,
         record_messages: true,
       });
     });
@@ -236,7 +237,7 @@ describe('Workspace AddAgentModal - name validation', () => {
         name: longName,
         agent_category: 'personal',
         agent_platform: 'openclaw',
-        autofix_enabled: true,
+        autofix_enabled: false,
         record_messages: true,
       });
     });
@@ -262,7 +263,7 @@ describe('Workspace AddAgentModal - exact createAgent payload', () => {
         name: 'Demo Agent',
         agent_category: 'personal',
         agent_platform: 'openclaw',
-        autofix_enabled: true,
+        autofix_enabled: false,
         record_messages: true,
       });
     });
@@ -288,7 +289,7 @@ describe('Workspace AddAgentModal - exact createAgent payload', () => {
         name: 'my-langchain-agent',
         agent_category: 'app',
         agent_platform: 'langchain',
-        autofix_enabled: true,
+        autofix_enabled: false,
         record_messages: true,
       });
     });

@@ -1,29 +1,15 @@
-const fs = require('fs');
+const { readFileSync } = require('node:fs');
 
-const regex = /API_KEY_PREFIX\s*=\s*['"]([^'"]+)['"]/;
-
-const backendSrc = fs.readFileSync(
-  'packages/backend/src/common/constants/api-key.constants.ts',
-  'utf8',
-);
-const pluginSrc = fs.readFileSync(
-  'packages/shared/src/api-key.ts',
-  'utf8',
+const shared = readFileSync('packages/shared/src/api-key.ts', 'utf8');
+const backend = readFileSync('packages/backend/src/common/constants/api-key.constants.ts', 'utf8');
+const sharedPrefix = /API_KEY_PREFIX\s*=\s*['"]([^'"]+)['"]/.exec(shared)?.[1];
+const usesSharedPrefix = /export\s*\{\s*API_KEY_PREFIX\s*\}\s*from\s*['"]manifest-shared['"]/.test(
+  backend,
 );
 
-const backendMatch = regex.exec(backendSrc);
-const pluginMatch = regex.exec(pluginSrc);
-
-if (!backendMatch || !pluginMatch) {
-  console.error('Could not extract API_KEY_PREFIX from one or both packages');
+if (!sharedPrefix || !usesSharedPrefix) {
+  console.error('The backend must re-export API_KEY_PREFIX from manifest-shared.');
   process.exit(1);
 }
 
-if (backendMatch[1] !== pluginMatch[1]) {
-  console.error(
-    `MISMATCH: backend="${backendMatch[1]}" plugin="${pluginMatch[1]}"`,
-  );
-  process.exit(1);
-}
-
-console.log(`OK: API_KEY_PREFIX="${backendMatch[1]}"`);
+console.log(`OK: backend uses the shared API_KEY_PREFIX="${sharedPrefix}"`);

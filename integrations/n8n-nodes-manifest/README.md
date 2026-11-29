@@ -1,6 +1,6 @@
 # n8n-nodes-manifest
 
-Use [Manifest](https://manifest.build) from n8n workflows. Manifest routes requests through the right AI model behind one OpenAI-compatible API.
+Use [Manifest](https://github.com/tunwinlat/manifest) from n8n workflows. Manifest routes requests through the right AI model behind one OpenAI-compatible API.
 
 This package ships two nodes:
 
@@ -46,7 +46,7 @@ The action node waits for a streamed response to finish before passing its parse
 
 Create a **Manifest API** credential with:
 
-- **Base URL**: `https://app.manifest.build` for Manifest Cloud, or your self-hosted URL.
+- **Base URL**: the URL reachable from n8n (use `http://localhost:2099` only when both processes share the same host network).
 - **API Key**: an agent API key from Manifest.
 
 The credential sends requests with:
@@ -60,34 +60,13 @@ HTTP-Referer: https://n8n.io
 
 Manifest uses those headers to attribute usage to this node on request details.
 
-## Install
-
-In n8n:
-
-1. Go to **Settings** > **Community Nodes**.
-2. Select **Install**.
-3. Enter `n8n-nodes-manifest`.
-4. Confirm the community-node warning and install.
-
-For local development:
+## Build from this checkout
 
 ```bash
-npm install
-npm run dev
+cd integrations/n8n-nodes-manifest
+npm ci
+npm run build
+npm pack
 ```
 
-## Release
-
-This package publishes from GitHub Actions with npm provenance (required for
-n8n verified community nodes since May 2026). The committed `package.json`
-version is the single source of truth — never publish from a local machine.
-
-1. Bump the version in `package.json` (and `package-lock.json`) and add a `CHANGELOG.md` entry.
-2. Merge to `main`.
-
-That's it. The `publish-n8n-node.yml` workflow detects the version change,
-skips if that version is already on npm, publishes with provenance, and pushes
-the matching `n8n-nodes-manifest-v<version>` tag automatically.
-
-Configure npm Trusted Publishing for the workflow, or set an `NPM_TOKEN`
-repository secret.
+Install the resulting archive in the custom nodes directory of your self-hosted n8n instance and restart n8n.
