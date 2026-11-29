@@ -384,7 +384,7 @@ jobs:
           done < .env
           printf '%s' "$new" > .env
 
-      - name: Boot the published baseline and populate the database
+      - name: Boot the base revision and populate the database
         working-directory: docker
         env:
           MANIFEST_VERSION: base
@@ -505,7 +505,7 @@ jobs:
           file: docker/Dockerfile
           push: false
           load: true
-          tags: manifest-ci:smoke
+          tags: ${{ env.MANIFEST_IMAGE }}:${{ env.MANIFEST_VERSION }}
           platforms: linux/amd64
           cache-from: type=gha,scope=smoke-amd64
           cache-to: type=gha,mode=max,scope=smoke-amd64
@@ -619,7 +619,7 @@ jobs:
           docker run --rm --user 65532:65532 \
             -v manifest_request_recordings:/data/request-recordings \
             --entrypoint /nodejs/bin/node \
-            manifest-ci:latest \
+            "$MANIFEST_IMAGE:$MANIFEST_VERSION" \
             -e "const fs=require('fs');const p='/data/request-recordings/.write-test';fs.writeFileSync(p,'ok');fs.unlinkSync(p)"
 
           curl -sSf http://127.0.0.1:2099/api/v1/health | grep -q '"status":"healthy"'
