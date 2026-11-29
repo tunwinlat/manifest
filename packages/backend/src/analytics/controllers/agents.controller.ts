@@ -1,3 +1,4 @@
+import { AUTOFIX_AVAILABLE } from 'manifest-shared';
 import {
   BadRequestException,
   Body,
@@ -96,7 +97,7 @@ export class AgentsController {
       // The create dialog presents the hosted Autofix disclosure and legal
       // links whenever this explicit opt-in is on. Persist that install-level
       // consent before creating an enabled agent so failures stay fail-closed.
-      if (body.autofix_enabled === true) {
+      if (AUTOFIX_AVAILABLE && body.autofix_enabled === true) {
         await this.autofixStats.recordAutofixConsent();
         await this.invalidateAutofixStatusCache(ctx.tenantId);
       }
@@ -107,7 +108,7 @@ export class AgentsController {
         displayName,
         agentCategory: body.agent_category,
         agentPlatform: body.agent_platform,
-        autofixEnabled: body.autofix_enabled,
+        autofixEnabled: AUTOFIX_AVAILABLE && body.autofix_enabled,
         recordMessages: body.record_messages,
       });
     } catch (error) {

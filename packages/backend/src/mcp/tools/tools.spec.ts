@@ -583,6 +583,18 @@ describe('MCP tools', () => {
       expect(tools.has('manifest_routing_params_set')).toBe(false);
     });
 
+    it('rejects Autofix enablement before standalone or bundled writes', async () => {
+      const deps = makeDeps();
+      const tools = registerAll(deps);
+      expect((await call(tools, 'manifest_routing_autofix_set', { agent: 'demo', enabled: true })).error).toBe(true);
+      expect((await call(tools, 'manifest_agent_configure', {
+        agent: 'demo', models: ['gpt-4o'], provider: 'openai', autofix: true, recording: true,
+      })).error).toBe(true);
+      expect(deps.agentRepo.update).not.toHaveBeenCalled();
+      expect(deps.tiers.setOverride).not.toHaveBeenCalled();
+      expect(deps.autofixStats.recordAutofixConsent).not.toHaveBeenCalled();
+    });
+
     it('reads and writes Autofix and recording', async () => {
       const tools = registerAll(makeDeps());
       expect(

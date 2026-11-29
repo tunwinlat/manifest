@@ -14,7 +14,8 @@ import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import type { Cache } from 'cache-manager';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { TIER_SLOTS } from 'manifest-shared';
+import { assertAutofixAvailable } from './autofix/autofix-availability';
+import { AUTOFIX_AVAILABLE, TIER_SLOTS } from 'manifest-shared';
 import { TenantCtx, TenantContext } from '../common/decorators/tenant-context.decorator';
 import { TierService } from './routing-core/tier.service';
 import { ResolveAgentService } from './routing-core/resolve-agent.service';
@@ -174,6 +175,7 @@ export class TierController {
   async getAutofix(@TenantCtx() ctx: TenantContext, @Param('agentName') agentName: string) {
     const agent = await this.resolveAgentService.resolve(ctx.tenantId, agentName);
     return {
+      available: AUTOFIX_AVAILABLE,
       enabled: this.autofixService.resolveEnabled(agent.autofix_enabled),
       consented: await this.hasAutofixConsent(),
     };
@@ -190,6 +192,7 @@ export class TierController {
     // and a bare presence check would then reset the stored flag to null and echo
     // back `enabled: null` (off-contract). Undefined/null → no write, read-back.
     const applied = typeof body.enabled === 'boolean';
+    if (body.enabled === true) assertAutofixAvailable();
     if (applied) {
       await this.agentRepo.update(agent.id, { autofix_enabled: body.enabled });
       this.resolveAgentService.invalidate(agent.tenant_id, agentName);
@@ -208,6 +211,7 @@ export class TierController {
       }
     }
     return {
+      available: AUTOFIX_AVAILABLE,
       enabled: applied
         ? (body.enabled as boolean)
         : this.autofixService.resolveEnabled(agent.autofix_enabled),

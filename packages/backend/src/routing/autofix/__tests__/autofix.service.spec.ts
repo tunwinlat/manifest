@@ -1,3 +1,6 @@
+// Exercise the parked repair engine independently of the release-wide pause.
+jest.mock('manifest-shared', () => ({ ...jest.requireActual('manifest-shared'), AUTOFIX_AVAILABLE: true }));
+
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Repository } from 'typeorm';

@@ -54,7 +54,8 @@ vi.mock('../../src/components/AgentTypeSelect.jsx', () => ({
   ),
 }));
 
-vi.mock('manifest-shared', () => ({
+vi.mock('manifest-shared', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('manifest-shared')>()),
   PLATFORMS_BY_CATEGORY: {
     personal: ['openclaw', 'hermes', 'other'],
     app: ['openai-sdk', 'vercel-ai-sdk', 'langchain', 'other'],
@@ -91,27 +92,14 @@ describe('AddAgentModal', () => {
     expect(container.textContent).toContain('Name your harness to start tracking');
   });
 
-  it('creates directly with local Autofix enabled (no dialog)', async () => {
+  it('creates directly without offering Autofix', async () => {
     const { input, createBtn } = renderOpen();
-    expect(screen.queryByRole('link', { name: 'Terms' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Autofix' })).toBeNull();
 
     fireEvent.input(input, { target: { value: 'first-agent' } });
     fireEvent.click(createBtn);
     await vi.waitFor(() => expect(mockCreateAgent).toHaveBeenCalled());
     expect(screen.queryByText('Enable hosted Autofix?')).toBeNull();
-  });
-
-  it('hides the legal line when Autofix is toggled off and still creates', async () => {
-    const { container, input, createBtn } = renderOpen();
-    fireEvent.click(container.querySelector('.settings-switch')!);
-    expect(document.body.textContent).not.toContain('you agree to Manifest');
-
-    fireEvent.input(input, { target: { value: 'disabled-agent' } });
-    fireEvent.click(createBtn);
-    await vi.waitFor(() => expect(mockCreateAgent).toHaveBeenCalled());
-    expect(mockCreateAgent).toHaveBeenCalledWith(
-      expect.objectContaining({ autofix_enabled: false }),
-    );
   });
 
   describe('create races', () => {
@@ -263,22 +251,15 @@ describe('AddAgentModal', () => {
         name: 'typed',
         agent_category: 'app',
         agent_platform: 'langchain',
-        autofix_enabled: true,
+        autofix_enabled: false,
         record_messages: true,
       });
     });
   });
 
-  it('sends toggled-off Autofix and recording when the user flips them', async () => {
+  it('can disable recording while Autofix is paused', async () => {
     const { input, createBtn } = renderOpen();
-    // Both switches default on; flip each off before creating.
-    const switches = Array.from(
-      document.querySelectorAll('.settings-switch'),
-    ) as HTMLButtonElement[];
-    // Order in the modal: Autofix, then Enable logs.
-    expect(switches.length).toBeGreaterThanOrEqual(2);
-    fireEvent.click(switches[0]!);
-    fireEvent.click(switches[1]!);
+    fireEvent.click(screen.getByRole('switch', { name: 'Enable logs' }));
     fireEvent.input(input, { target: { value: 'typed' } });
     fireEvent.click(createBtn);
     await vi.waitFor(() => {

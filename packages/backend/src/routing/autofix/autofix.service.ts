@@ -4,6 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { v4 as uuid } from 'uuid';
 import {
+  AUTOFIX_AVAILABLE,
   coerceAgentPlatform,
   isAnthropicExtraUsageError,
   type AgentPlatform,
@@ -125,7 +126,8 @@ export class AutofixService {
     @InjectRepository(Agent) private readonly agentRepo: Repository<Agent>,
     config: ConfigService,
   ) {
-    this.globalEnabled = config.get<string>('AUTOFIX_GLOBAL_ENABLED') !== 'false';
+    this.globalEnabled =
+      AUTOFIX_AVAILABLE && config.get<string>('AUTOFIX_GLOBAL_ENABLED') !== 'false';
     this.defaultAgentEnabled = !isSelfHosted();
     this.repairableStatuses = parseStatuses(config.get<string>('AUTOFIX_REPAIRABLE_STATUSES'));
     // Boot-time snapshot of the resolved configuration. Logged once so an operator can
@@ -146,12 +148,12 @@ export class AutofixService {
    * deployment-mode default: ON in cloud, OFF in self-hosted.
    */
   resolveEnabled(stored: boolean | null | undefined): boolean {
-    return stored ?? this.defaultAgentEnabled;
+    return this.globalEnabled && (stored ?? this.defaultAgentEnabled);
   }
 
   /** Whether a status is one Autofix will try to heal. */
   isRepairable(status: number): boolean {
-    return this.repairableStatuses.has(status);
+    return this.globalEnabled && this.repairableStatuses.has(status);
   }
 
   /** Check the instance and harness Autofix settings. */
@@ -194,7 +196,7 @@ export class AutofixService {
     const { forward } = params;
     // Hot path: successful forwards never enter healing — return silently so we
     // don't emit a log line on every request.
-    if (forward.response.ok) return null;
+    if (!this.globalEnabled || forward.response.ok) return null;
 
     // Everything below runs ONLY for failed forwards, so these diagnostics stay
     // low-volume. They make "why didn't Autofix run?" answerable from logs
@@ -205,10 +207,6 @@ export class AutofixService {
       `maybeHeal: failed forward status=${status} agent=${params.agentId} ` +
         `tenant=${params.tenantId} globalEnabled=${this.globalEnabled}`,
     );
-    if (!this.globalEnabled) {
-      this.logger.warn(`skip status=${status}: globally disabled (AUTOFIX_GLOBAL_ENABLED=false)`);
-      return null;
-    }
     if (!this.isRepairable(status)) {
       this.logger.log(
         `skip status=${status}: not in repairable set [${[...this.repairableStatuses].join(',')}]`,

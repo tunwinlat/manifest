@@ -14,7 +14,7 @@ function agentPath(agent: string, suffix: string): string {
  *
  *   mnfst agent configure <name> --models <primary,fb1,fb2> --provider <p>
  *   mnfst agent configure <name> --tier test --models <primary> --provider <p>
- *   mnfst agent configure <name> --autofix true --recording false
+ *   mnfst agent configure <name> --recording false
  *
  * --models is the FULL desired chain: first entry is the route, the rest are
  * fallbacks, and stating a single model clears any existing fallbacks.
@@ -64,6 +64,17 @@ export async function agentConfigure(io: CliIo, argv: string[]): Promise<void> {
   }
 
   const { client } = clientFromFlags(io, args);
+  if (
+    wantsRoute &&
+    wantsAutofix &&
+    parseBooleanFlag(args.strings['autofix'] as string, 'autofix')
+  ) {
+    const status = (await client.request('GET', agentPath(agent, '/autofix'))) as {
+      available?: boolean;
+    } | null;
+    if (status?.available === false)
+      throw new CliError('invalid_flag', 'Autofix is temporarily disabled.');
+  }
   const output: Record<string, unknown> = { agent };
 
   if (wantsRoute) {

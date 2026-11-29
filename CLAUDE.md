@@ -6,7 +6,7 @@ Last updated: 2026-09-14
 
 This repository is maintained independently. Preserve the following behavior:
 
-- Local Autofix repairs eligible provider errors inside the gateway.
+- Autofix is paused for all harnesses. Provider fallback remains available.
 - Privacy mode skips optional public catalogs and GitHub requests.
 - **Quota-aware skip** (`skipWhenQuotaExhausted` on routes): per-route toggle to skip subscription routes whose quota is exhausted (`resolve.service.ts`, header tiers, `FallbackList.tsx`).
 - **Model catalog policy**: the Anthropic subscription list is exact-match, real IDs only; stored routes upgrade to newer compatible model variants (`common/utils/model-version-family.ts`). Claude Code snippets pin Sonnet/Haiku/Opus defaults to `auto`.
@@ -520,7 +520,6 @@ See `packages/backend/.env.example` for all variables. Key ones:
 - `WINGMAN_PORT` — Dev-only. Port a locally-running Wingman build listens on, allowed through CSP `frame-src` and CORS during development. Default: backend `PORT` + 1.
 - `AUTH_DB_POOL_MAX` — Connection pool size for Better Auth's own `pg.Pool`, separate from `DB_POOL_MAX`. Default: `5`.
 - `OLLAMA_HOST` — Ollama endpoint for the built-in tile. Defaults to `http://localhost:11434` outside Docker and `http://host.docker.internal:11434` inside the bundled `docker/docker-compose.yml`.
-- `AUTOFIX_GLOBAL_ENABLED` — Set `false` to disable Autofix for all agents (default on). Configure eligible statuses with `AUTOFIX_REPAIRABLE_STATUSES` (default `400,404,422`).
 - `REQUEST_RECORDING_STORAGE` / `REQUEST_RECORDING_FILESYSTEM_PATH` / `REQUEST_RECORDING_S3_*` / `REQUEST_RECORDING_RETENTION_DAYS` — Provider Attempt body recording storage + retention. See [Request Recording](#request-recording-provider-attempt-bodies).
 - `CREDITS_BASE_URL` / `CREDITS_MASTER_KEY` / `CREDITS_AUTO_PROVISION_ALLOWLIST` / `CREDITS_GEMINI_FREE_MAX_BUDGET` — Managed free providers (e.g. Gemini Free) via the credits gateway (requires an operator-supplied LiteLLM base URL).
 - `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `STRIPE_PRO_PRICE_ID` — Billing (cloud only). See `packages/backend/src/billing/`.
@@ -681,7 +680,7 @@ Still to come (not in this phase): a migration assistant (task-specific → head
 
 ## Autofix
 
-The in-process healer repairs supported provider failures and retries the request. Per-harness settings and historical repair records remain available. See the routing code and the request glossary for the persisted outcomes.
+New repairs are disabled in both deployment modes. Historical repair records remain available. See the routing code and the request glossary for the persisted outcomes.
 
 ## Providers & Models
 

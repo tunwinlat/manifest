@@ -2493,6 +2493,14 @@ describe('routing commands', () => {
     expect(calls[0].url).toBe(`${HOST}/api/v1/routing/john/tiers/default`);
   });
 
+  it('rejects an unavailable Autofix option before applying a route change', async () => {
+    const { io, calls } = authedIo([{ status: 200, body: { available: false, enabled: false } }]);
+    expect(await run(io, ['agent', 'configure', 'john', '--models', 'gpt-4o', '--provider', 'openai', '--autofix', 'true'])).toBe(1);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(`${HOST}/api/v1/routing/john/autofix`);
+    expect(io.lastJson()).toMatchObject({ message: 'Autofix is temporarily disabled.' });
+  });
+
   it('agent configure toggles autofix/recording, alone or combined', async () => {
     const { io, calls } = authedIo([
       { status: 200, body: { enabled: true } },

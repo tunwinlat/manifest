@@ -9,7 +9,6 @@ const freeFeatures = [
   'All providers, no restrictions',
   'Subscription providers (Claude, ChatGPT, Gemini...)',
   '7-day dashboard retention',
-  'Autofix',
   'Budget alerts and notifications',
 ];
 

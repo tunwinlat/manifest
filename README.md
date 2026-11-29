@@ -2,7 +2,7 @@
 
 Manifest runs a dashboard and an OpenAI-compatible gateway on your infrastructure. Each **harness** has its own API key and routing rules. Connect provider accounts, subscriptions or local models, select a default model and configure fallbacks. The dashboard shows each request, its provider attempts, token usage and estimated cost.
 
-This repository is maintained independently at [tunwinlat/manifest](https://github.com/tunwinlat/manifest). Autofix runs inside the gateway. It currently retries the known `max_tokens` → `max_output_tokens` rename when a provider rejects that parameter. Other errors follow normal fallback handling. The server and CLI do not send installation or command-usage reports.
+This repository is maintained independently at [tunwinlat/manifest](https://github.com/tunwinlat/manifest). Autofix is temporarily disabled for all harnesses. Provider errors follow the configured fallback chain. Historical repair records remain visible in the dashboard. The server and CLI do not send installation or command-usage reports.
 
 ## Quick start
 

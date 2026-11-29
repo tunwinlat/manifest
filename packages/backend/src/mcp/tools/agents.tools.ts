@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { AGENT_CATEGORIES, AGENT_PLATFORMS } from 'manifest-shared';
+import { AGENT_CATEGORIES, AGENT_PLATFORMS, AUTOFIX_AVAILABLE } from 'manifest-shared';
 import { PLAYGROUND_AGENT_SLUG } from '../../common/constants/playground.constants';
 import { slugify } from '../../common/utils/slugify';
 import { McpOperator, MCP_WRITE_SCOPE } from '../mcp-auth';
@@ -104,7 +104,7 @@ export function registerAgentTools(
         name: z.string().min(1).max(100),
         agent_category: z.enum(AGENT_CATEGORIES).optional(),
         agent_platform: z.enum(AGENT_PLATFORMS).optional(),
-        autofix_enabled: z.boolean().optional(),
+        autofix_enabled: z.boolean().optional().describe('Legacy option. Autofix is temporarily disabled.'),
         record_messages: z.boolean().optional(),
       }),
     },
@@ -114,7 +114,7 @@ export function registerAgentTools(
           const slug = slugify(name);
           if (!slug) throw new Error('Agent name produces an empty slug');
           if (slug === PLAYGROUND_AGENT_SLUG) throw new Error('"Playground" is a reserved name');
-          if (autofix_enabled === true) {
+          if (AUTOFIX_AVAILABLE && autofix_enabled === true) {
             await deps.autofixStats.recordAutofixConsent();
             await invalidateAutofixStatus(operator.tenantId);
           }
@@ -125,7 +125,7 @@ export function registerAgentTools(
             displayName: name.trim(),
             agentCategory: agent_category,
             agentPlatform: agent_platform,
-            autofixEnabled: autofix_enabled,
+            autofixEnabled: AUTOFIX_AVAILABLE && autofix_enabled,
             recordMessages: record_messages,
           });
           try {

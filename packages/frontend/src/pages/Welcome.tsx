@@ -1,3 +1,4 @@
+import { AUTOFIX_AVAILABLE } from 'manifest-shared';
 /* v8 ignore start -- route-level onboarding UI is validated through browser QA; pure logic is covered in welcome-helpers.ts. */
 import { Meta, Title } from '@solidjs/meta';
 import { useNavigate, useSearchParams } from '@solidjs/router';
@@ -74,9 +75,8 @@ import '../styles/welcome.css';
 // Dev-only gateway tester, same compile-time gating as App.tsx: rollup drops
 // the component and its deps from production/self-hosted bundles. Mounted on
 // the activate step so the first request can be fired without leaving the UI.
-const WingmanDevTools = __DEV_MODE__ && __WINGMAN_URL__
-  ? lazy(() => import('../components/WingmanDevTools.jsx'))
-  : null;
+const WingmanDevTools =
+  __DEV_MODE__ && __WINGMAN_URL__ ? lazy(() => import('../components/WingmanDevTools.jsx')) : null;
 
 type StepId = 'harness' | 'providers' | 'playground' | 'route' | 'activate';
 const STEP_ORDER: StepId[] = ['harness', 'providers', 'playground', 'route', 'activate'];
@@ -279,12 +279,7 @@ const Welcome: Component = () => {
   );
   const [creating, setCreating] = createSignal(false);
   const [harnessError, setHarnessError] = createSignal('');
-  // Both default ON, mirroring the Connect Harness modal — explicit so create
-  // always sends a choice rather than relying on the server-side inherit path
-  // (which is OFF for Autofix on self-hosted). Creating with Autofix on is
-  // itself the consent act (the backend records it), so the form shows the
-  // legal line inline instead of a consent dialog mid-onboarding.
-  const [autofixEnabled, setAutofixEnabled] = createSignal(true);
+  const [autofixEnabled, setAutofixEnabled] = createSignal<boolean>(AUTOFIX_AVAILABLE);
   const [logsEnabled, setLogsEnabled] = createSignal(true);
   const harnessCreated = () => !!harnessSlug();
 
@@ -923,35 +918,37 @@ const Welcome: Component = () => {
                           labels, not the larger Model-params group header. */}
                       <div class="modal-card__field-label add-agent-toggles__header">Settings</div>
                       <div class="model-params__group-card">
-                        <div class="model-params__row">
-                          <div class="model-params__row-text">
-                            <div class="model-params__label-title">
-                              <span>Autofix</span>
+                        <Show when={AUTOFIX_AVAILABLE}>
+                          <div class="model-params__row">
+                            <div class="model-params__row-text">
+                              <div class="model-params__label-title">
+                                <span>Autofix</span>
+                              </div>
+                              <div class="model-params__label-hint">
+                                Repair eligible failing requests before falling back. Failed
+                                requests are sent to Manifest Autofix for diagnosis; provider
+                                authorization credentials are never sent.
+                              </div>
                             </div>
-                            <div class="model-params__label-hint">
-                              Repair eligible failing requests before falling back. Failed requests
-                              are sent to Manifest Autofix for diagnosis; provider authorization
-                              credentials are never sent.
+                            <div class="model-params__row-control">
+                              <button
+                                type="button"
+                                role="switch"
+                                aria-checked={autofixEnabled()}
+                                aria-label="Autofix"
+                                class="settings-switch"
+                                classList={{ 'settings-switch--on': autofixEnabled() }}
+                                disabled={creating()}
+                                onClick={() => setAutofixEnabled(!autofixEnabled())}
+                              >
+                                <span class="settings-switch__track">
+                                  <span class="settings-switch__thumb" />
+                                </span>
+                              </button>
                             </div>
                           </div>
-                          <div class="model-params__row-control">
-                            <button
-                              type="button"
-                              role="switch"
-                              aria-checked={autofixEnabled()}
-                              aria-label="Autofix"
-                              class="settings-switch"
-                              classList={{ 'settings-switch--on': autofixEnabled() }}
-                              disabled={creating()}
-                              onClick={() => setAutofixEnabled(!autofixEnabled())}
-                            >
-                              <span class="settings-switch__track">
-                                <span class="settings-switch__thumb" />
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                        <div class="model-params__separator" />
+                          <div class="model-params__separator" />
+                        </Show>
                         <div class="model-params__row">
                           <div class="model-params__row-text">
                             <div class="model-params__label-title">

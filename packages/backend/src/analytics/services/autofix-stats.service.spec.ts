@@ -151,7 +151,7 @@ describe('AutofixStatsService', () => {
       process.env.MANIFEST_MODE = 'cloud';
     });
 
-    it('offers fleet enable for an unconsented install with unconfigured agents', async () => {
+    it('suppresses fleet enable for an unconsented install with unconfigured agents', async () => {
       agentRepo.find.mockResolvedValue([
         { name: 'legacy', autofix_enabled: null },
         { name: 'explicitly-disabled', autofix_enabled: false },
@@ -160,7 +160,7 @@ describe('AutofixStatsService', () => {
       await expect(selfHostedService(null).getWorkspaceStatus('tenant')).resolves.toMatchObject({
         any_enabled: false,
         enabled_agents: [],
-        needs_enable_all: true,
+        needs_enable_all: false,
       });
     });
 
@@ -442,21 +442,9 @@ describe('AutofixStatsService', () => {
   });
 
   describe('enableAll', () => {
-    it('updates only live non-playground agents and records consent', async () => {
-      agentRepo.update.mockResolvedValue({ affected: 2 });
-      agentRepo.find.mockResolvedValue([{ name: 'a', autofix_enabled: true }]);
-      await expect(service.enableAll('tenant')).resolves.toMatchObject({
-        any_enabled: true,
-        enabled_agents: ['a'],
-      });
-      expect(agentRepo.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenant_id: 'tenant',
-          is_playground: false,
-          deleted_at: expect.objectContaining({ _type: 'isNull' }),
-        }),
-        { autofix_enabled: true },
-      );
+    it('rejects the fleet enable operation before updating agents', async () => {
+      await expect(service.enableAll('tenant')).rejects.toThrow('temporarily disabled');
+      expect(agentRepo.update).not.toHaveBeenCalled();
     });
   });
 });

@@ -1,3 +1,4 @@
+import { AUTOFIX_AVAILABLE } from 'manifest-shared';
 import { A, useLocation, useNavigate } from '@solidjs/router';
 import {
   Show,
@@ -267,7 +268,12 @@ const Header: Component<HeaderProps> = (props) => {
             <span aria-hidden="true" />
           </button>
         </Show>
-        <a href={`https://github.com/${GITHUB_REPO}#readme`} target="_blank" rel="noopener noreferrer" class="header__docs-link">
+        <a
+          href={`https://github.com/${GITHUB_REPO}#readme`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="header__docs-link"
+        >
           <svg
             width="13"
             height="13"
@@ -284,7 +290,9 @@ const Header: Component<HeaderProps> = (props) => {
           </svg>
           Docs
         </a>
-        <NotificationBell />
+        <Show when={AUTOFIX_AVAILABLE}>
+          <NotificationBell />
+        </Show>
         <Show when={!starDismissed()}>
           <div class="header__star-separator" />
           <div class="header__github-star">
