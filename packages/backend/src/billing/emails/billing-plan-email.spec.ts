@@ -9,14 +9,14 @@ describe('billing plan emails', () => {
         kind: 'subscription_confirmed',
         userName: '<img src=x onerror="alert(1)">',
         planName: 'Pro',
-        appUrl: 'https://app.manifest.build',
-        manageBillingUrl: 'https://app.manifest.build/account',
+        appUrl: 'http://localhost:2099',
+        manageBillingUrl: 'http://localhost:2099/account',
       }),
     );
 
     expect(html).not.toMatch(/<img src=x/);
     expect(html).toContain('&lt;img src=x');
-    expect(html).toContain('href="https://app.manifest.build/account#email-preferences"');
+    expect(html).toContain('href="http://localhost:2099/account#email-preferences"');
   });
 
   it('renders plan-change subscription copy', () => {
@@ -26,8 +26,8 @@ describe('billing plan emails', () => {
         userName: 'Ada',
         planName: 'Pro',
         previousPlanName: 'Free',
-        appUrl: 'https://app.manifest.build',
-        manageBillingUrl: 'https://app.manifest.build/account',
+        appUrl: 'http://localhost:2099',
+        manageBillingUrl: 'http://localhost:2099/account',
       }),
     );
 
@@ -41,8 +41,8 @@ describe('billing plan emails', () => {
         kind: 'cancellation_confirmed',
         userName: 'Ada',
         planName: 'Pro',
-        appUrl: 'https://app.manifest.build',
-        manageBillingUrl: 'https://app.manifest.build/account',
+        appUrl: 'http://localhost:2099',
+        manageBillingUrl: 'http://localhost:2099/account',
       }),
     );
 
@@ -58,7 +58,7 @@ describe('billing plan emails', () => {
         used: 8000,
         limit: FREE_PLAN_REQUESTS_PER_MONTH,
         periodEnd: '2026-08-01T00:00:00.000Z',
-        appUrl: 'https://app.manifest.build',
+        appUrl: 'http://localhost:2099',
       }),
     );
 
@@ -75,13 +75,13 @@ describe('billing plan emails', () => {
         used: FREE_PLAN_REQUESTS_PER_MONTH,
         limit: FREE_PLAN_REQUESTS_PER_MONTH,
         periodEnd: '2026-08-01T00:00:00.000Z',
-        appUrl: 'https://app.manifest.build/',
+        appUrl: 'http://localhost:2099/',
       }),
     );
 
-    expect(html).toContain('href="https://app.manifest.build/upgrade"');
-    expect(html).toContain('href="https://app.manifest.build/account#email-preferences"');
-    expect(html).not.toContain('https://app.manifest.build//upgrade');
-    expect(html).not.toContain('https://app.manifest.build//account');
+    expect(html).toContain('href="http://localhost:2099/upgrade"');
+    expect(html).toContain('href="http://localhost:2099/account#email-preferences"');
+    expect(html).not.toContain('http://localhost:2099//upgrade');
+    expect(html).not.toContain('http://localhost:2099//account');
   });
 });

@@ -280,19 +280,6 @@ const AddAgentModal: Component<{ open: boolean; onClose: () => void }> = (props)
             </div>
           </div>
 
-          <Show when={autofixEnabled()}>
-            <p class="autofix-consent__legal add-agent-legal">
-              By enabling Autofix, you agree to Manifest&apos;s{' '}
-              <a href="https://manifest.build/terms" target="_blank" rel="noopener noreferrer">
-                Terms
-              </a>{' '}
-              and{' '}
-              <a href="https://manifest.build/privacy" target="_blank" rel="noopener noreferrer">
-                Privacy Policy
-              </a>
-              .
-            </p>
-          </Show>
 
           <div class="modal-card__footer">
             <button

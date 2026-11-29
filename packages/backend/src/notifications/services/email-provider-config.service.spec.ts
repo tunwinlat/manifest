@@ -36,7 +36,7 @@ import { TenantCacheService } from '../../common/services/tenant-cache.service';
 
 const mockConfigService = {
   get: (key: string, fallback?: string) =>
-    ({ 'app.notificationFromEmail': 'noreply@manifest.build' })[key] ?? fallback,
+    ({ 'app.notificationFromEmail': 'noreply@localhost' })[key] ?? fallback,
 } as unknown as ConfigService;
 
 function createMockTenantCache(ensuredTenantId = 'tenant-1') {

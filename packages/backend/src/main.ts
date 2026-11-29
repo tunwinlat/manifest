@@ -18,7 +18,6 @@ import {
   createProxyBodyBudgetMiddleware,
 } from './common/middleware/body-parser-limits';
 import {
-  applyPivotClaimCors,
   applyPrivateNetworkAllow,
   buildCorsOptions,
   buildDevAllowedOrigins,
@@ -28,7 +27,6 @@ import {
 } from './cors-csp-config';
 import { createRateLimitReachedHandler } from './common/middleware/rate-limit-log';
 import { shouldCompress } from './routing/proxy/compression-filter';
-import { isPrivacyMode } from './common/utils/privacy-mode';
 
 export async function bootstrap() {
   const logger = new Logger('Bootstrap');
@@ -43,13 +41,8 @@ export async function bootstrap() {
   const betterAuthUrl = process.env['BETTER_AUTH_URL'] || '';
   const hstsEnabled = /^https:\/\//i.test(betterAuthUrl);
   const isDev = process.env['NODE_ENV'] !== 'production';
-  const privacyMode = isPrivacyMode();
 
-  // The Wingman drawer is a dev-only affordance — `frame-src` only loosens
-  // up when NODE_ENV !== 'production' to allow the hosted Wingman SPA
-  // (https://wingman.manifest.build) and locally-running Wingman builds
-  // at `WINGMAN_PORT` (defaults to backend port + 1). Docker / cloud
-  // builds keep the strict 'self'-only frame policy.
+  // Allow the local gateway tester during development.
   const backendPort = Number(process.env['PORT']) || 3001;
   const wingmanPort = Number(process.env['WINGMAN_PORT']) || backendPort + 1;
   const frameSrc = buildFrameSrc({ isDev, wingmanPort });
@@ -84,24 +77,14 @@ export async function bootstrap() {
   // the package's default content-type filter.
   app.use(compression({ filter: shouldCompress }));
 
-  // CORS: the dashboard is same-origin, but the hosted Wingman gateway tester
-  // (https://wingman.manifest.build) is a legitimate cross-origin caller of the
-  // gateway routes, so both dev and production allow its origin. Dev also allows
-  // the Vite frontend on :3000 and the local Wingman build at `WINGMAN_PORT`;
-  // production allows the hosted Wingman origin plus any `WINGMAN_CORS_ORIGINS` a
-  // self-hoster opts into.
-  //
-  // See `buildCorsOptions` for the rationale behind `credentials: false`, the
-  // omitted `allowedHeaders`, and the preflight `maxAge`.
+  // Production cross-origin clients must be explicitly configured.
   const corsAllowedOrigins = isDev
     ? buildDevAllowedOrigins({
         configuredOrigin: process.env['CORS_ORIGIN'] || 'http://localhost:3000',
         wingmanPort,
-        allowHostedWingman: !privacyMode,
       })
     : buildProdAllowedOrigins({
         extraOrigins: process.env['WINGMAN_CORS_ORIGINS'],
-        allowHostedWingman: !privacyMode,
       });
   // Legacy Private Network Access support, for browsers older than Chrome 138.
   // Newer Chrome replaced PNA with Local Network Access, a user permission that
@@ -116,20 +99,6 @@ export async function bootstrap() {
     applyPrivateNetworkAllow(req, corsAllowedOrigins, (name, value) => res.setHeader(name, value));
     next();
   });
-  // The pivot waiting-list claim is posted from self-hosted dashboards in the
-  // browser, so this one route answers CORS for any origin. Registered before
-  // the allow-list cors middleware so its preflight wins; see
-  // `applyPivotClaimCors` for why this is safe.
-  if (!privacyMode) {
-    app.use((req: express.Request, res: express.Response, next: express.NextFunction) => {
-      const handled = applyPivotClaimCors(req, (name, value) => res.setHeader(name, value));
-      if (handled) {
-        res.sendStatus(204);
-        return;
-      }
-      next();
-    });
-  }
   app.enableCors(buildCorsOptions(corsAllowedOrigins));
 
   app.useGlobalPipes(

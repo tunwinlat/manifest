@@ -13,17 +13,12 @@ import { Agent } from '../../entities/agent.entity';
 import { isSelfHosted } from '../../common/utils/detect-self-hosted';
 import type { ForwardResult } from '../proxy/provider-client';
 import type { ProxyApiMode } from '../proxy/proxy-types';
-import {
-  HEALING_CLIENT,
-  HealContractError,
-  type HealingClient,
-  type HealingRequestContext,
-} from './healing-client';
+import { HEALING_CLIENT, type HealingClient, type HealingRequestContext } from './healing-client';
 import { normalizeProviderError } from './provider-error-normalizer';
 import { scrubSecrets } from '../../common/utils/secret-scrub';
-import { scrubProviderUrl } from './observation-payload';
+import { scrubProviderUrl } from './scrub-provider-url';
 import type { AutofixChainEntry, AutofixRecord } from './autofix.types';
-import type { HealOutcome, HealResponse } from './phoenix.types';
+import type { HealOutcome, HealResponse } from './healing.types';
 import { recordingResponseFromText } from '../proxy/attempt-recording-capture';
 
 export interface MaybeHealParams {
@@ -376,18 +371,8 @@ export class AutofixService {
         { harness: config.harness },
       );
     } catch (err) {
-      if (err instanceof HealContractError) {
-        // Phoenix is reachable but rejected the request (4xx) — a contract or
-        // API-key bug on our side, not an outage. Don't trip the breaker (that
-        // would just mask it); surface it loudly so it gets fixed.
-        this.logger.error(
-          `autofix: Phoenix rejected the heal request (HTTP ${err.status}) — check the ` +
-            `wire contract and AUTOFIX_HEALING_API_KEY: ${err.message}`,
-        );
-      } else {
-        this.recordHealFailure();
-        this.logger.warn(`heal call failed: ${(err as Error).message}`);
-      }
+      this.recordHealFailure();
+      this.logger.warn(`heal call failed: ${(err as Error).message}`);
       return {
         forward: originalForward,
         record: { groupId, outcome: 'exhausted', original_http_status: status, chain },

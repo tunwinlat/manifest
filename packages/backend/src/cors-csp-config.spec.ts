@@ -1,6 +1,5 @@
 import {
   CORS_PREFLIGHT_MAX_AGE_SECONDS,
-  HOSTED_WINGMAN_ORIGIN,
   applyPrivateNetworkAllow,
   buildCorsOptions,
   buildDevAllowedOrigins,
@@ -10,14 +9,10 @@ import {
   parseFrameAncestors,
 } from './cors-csp-config';
 
-describe('HOSTED_WINGMAN_ORIGIN', () => {
-  it('points at the hosted Wingman SPA', () => {
-    expect(HOSTED_WINGMAN_ORIGIN).toBe('https://wingman.manifest.build');
-  });
-});
+const TEST_ORIGIN = 'https://tester.example';
 
 describe('buildDevAllowedOrigins', () => {
-  it('allows the Vite frontend, both loopback Wingman ports, and the hosted Wingman (deduped)', () => {
+  it('allows the Vite frontend, and both loopback Wingman origins (deduped)', () => {
     expect(
       buildDevAllowedOrigins({
         configuredOrigin: 'http://localhost:3000',
@@ -27,7 +22,6 @@ describe('buildDevAllowedOrigins', () => {
       'http://localhost:3000',
       'http://localhost:3002',
       'http://127.0.0.1:3002',
-      HOSTED_WINGMAN_ORIGIN,
     ]);
   });
 
@@ -39,32 +33,30 @@ describe('buildDevAllowedOrigins', () => {
     expect(allowed).toContain('http://localhost:38240');
     expect(allowed).toContain('http://localhost:38239');
     expect(allowed).toContain('http://127.0.0.1:38239');
-    expect(allowed).toContain(HOSTED_WINGMAN_ORIGIN);
   });
 });
 
 describe('buildProdAllowedOrigins', () => {
-  it('allows the hosted Wingman origin by default', () => {
-    expect(buildProdAllowedOrigins()).toEqual([HOSTED_WINGMAN_ORIGIN]);
+  it('allows no cross-origin callers by default', () => {
+    expect(buildProdAllowedOrigins()).toEqual([]);
   });
 
   it('appends operator-configured extra origins, trimmed and deduped', () => {
     expect(
       buildProdAllowedOrigins({
         extraOrigins:
-          ' https://wingman.acme.dev , https://wingman.manifest.build ,https://tools.acme.dev',
+          ' https://wingman.acme.dev , https://wingman.acme.dev ,https://tools.acme.dev',
       }),
-    ).toEqual([HOSTED_WINGMAN_ORIGIN, 'https://wingman.acme.dev', 'https://tools.acme.dev']);
+    ).toEqual(['https://wingman.acme.dev', 'https://tools.acme.dev']);
   });
 
   it('ignores empty / whitespace-only extra origins', () => {
-    expect(buildProdAllowedOrigins({ extraOrigins: '  , ,' })).toEqual([HOSTED_WINGMAN_ORIGIN]);
-    expect(buildProdAllowedOrigins({ extraOrigins: '' })).toEqual([HOSTED_WINGMAN_ORIGIN]);
+    expect(buildProdAllowedOrigins({ extraOrigins: '  , ,' })).toEqual([]);
+    expect(buildProdAllowedOrigins({ extraOrigins: '' })).toEqual([]);
   });
 
   it('strips a trailing slash so it matches the browser Origin header', () => {
     expect(buildProdAllowedOrigins({ extraOrigins: 'https://wingman.acme.dev/' })).toEqual([
-      HOSTED_WINGMAN_ORIGIN,
       'https://wingman.acme.dev',
     ]);
   });
@@ -75,12 +67,11 @@ describe('buildFrameSrc', () => {
     expect(buildFrameSrc({ isDev: false, wingmanPort: 3002 })).toEqual(["'self'"]);
   });
 
-  it('in dev, allows local Wingman ports and the hosted Wingman', () => {
+  it('in dev, allows local Wingman ports', () => {
     expect(buildFrameSrc({ isDev: true, wingmanPort: 3002 })).toEqual([
       "'self'",
       'http://localhost:3002',
       'http://127.0.0.1:3002',
-      HOSTED_WINGMAN_ORIGIN,
     ]);
   });
 
@@ -137,7 +128,7 @@ describe('parseFrameAncestors', () => {
 });
 
 describe('createCorsOriginHandler', () => {
-  const handler = createCorsOriginHandler([HOSTED_WINGMAN_ORIGIN, 'http://localhost:3000']);
+  const handler = createCorsOriginHandler([TEST_ORIGIN, 'http://localhost:3000']);
 
   it('allows requests with no Origin header (same-origin / curl / server-to-server)', () => {
     const cb = jest.fn();
@@ -147,7 +138,7 @@ describe('createCorsOriginHandler', () => {
 
   it('allows a listed origin', () => {
     const cb = jest.fn();
-    handler(HOSTED_WINGMAN_ORIGIN, cb);
+    handler(TEST_ORIGIN, cb);
     expect(cb).toHaveBeenCalledWith(null, true);
   });
 
@@ -160,19 +151,19 @@ describe('createCorsOriginHandler', () => {
 
 describe('buildCorsOptions', () => {
   it('caches the preflight via maxAge so reloads stop re-running it', () => {
-    const opts = buildCorsOptions([HOSTED_WINGMAN_ORIGIN]);
+    const opts = buildCorsOptions([TEST_ORIGIN]);
     expect(opts.maxAge).toBe(CORS_PREFLIGHT_MAX_AGE_SECONDS);
     expect(CORS_PREFLIGHT_MAX_AGE_SECONDS).toBe(7200);
   });
 
   it('keeps credentials off the cross-origin path (bearer keys, never cookies)', () => {
-    expect(buildCorsOptions([HOSTED_WINGMAN_ORIGIN]).credentials).toBe(false);
+    expect(buildCorsOptions([TEST_ORIGIN]).credentials).toBe(false);
   });
 
   it('wires the allow-list origin handler (allows listed, blocks unlisted)', () => {
-    const { origin } = buildCorsOptions([HOSTED_WINGMAN_ORIGIN]);
+    const { origin } = buildCorsOptions([TEST_ORIGIN]);
     const allow = jest.fn();
-    origin(HOSTED_WINGMAN_ORIGIN, allow);
+    origin(TEST_ORIGIN, allow);
     expect(allow).toHaveBeenCalledWith(null, true);
     const block = jest.fn();
     origin('https://evil.example.com', block);
@@ -181,7 +172,7 @@ describe('buildCorsOptions', () => {
 });
 
 describe('applyPrivateNetworkAllow', () => {
-  const allowed = [HOSTED_WINGMAN_ORIGIN, 'http://localhost:3000'];
+  const allowed = [TEST_ORIGIN, 'http://localhost:3000'];
 
   it('echoes the PNA allow header for OPTIONS preflight from a listed origin', () => {
     const setHeader = jest.fn();
@@ -189,7 +180,7 @@ describe('applyPrivateNetworkAllow', () => {
       {
         method: 'OPTIONS',
         headers: {
-          origin: HOSTED_WINGMAN_ORIGIN,
+          origin: TEST_ORIGIN,
           'access-control-request-private-network': 'true',
         },
       },
@@ -205,7 +196,7 @@ describe('applyPrivateNetworkAllow', () => {
       {
         method: 'GET',
         headers: {
-          origin: HOSTED_WINGMAN_ORIGIN,
+          origin: TEST_ORIGIN,
           'access-control-request-private-network': 'true',
         },
       },
@@ -218,7 +209,7 @@ describe('applyPrivateNetworkAllow', () => {
   it('does not echo when the PNA request header is missing', () => {
     const setHeader = jest.fn();
     applyPrivateNetworkAllow(
-      { method: 'OPTIONS', headers: { origin: HOSTED_WINGMAN_ORIGIN } },
+      { method: 'OPTIONS', headers: { origin: TEST_ORIGIN } },
       allowed,
       setHeader,
     );
@@ -260,7 +251,7 @@ describe('applyPrivateNetworkAllow', () => {
       {
         method: 'OPTIONS',
         headers: {
-          origin: [HOSTED_WINGMAN_ORIGIN, HOSTED_WINGMAN_ORIGIN],
+          origin: [TEST_ORIGIN, TEST_ORIGIN],
           'access-control-request-private-network': 'true',
         },
       },
@@ -268,35 +259,5 @@ describe('applyPrivateNetworkAllow', () => {
       setHeader,
     );
     expect(setHeader).not.toHaveBeenCalled();
-  });
-});
-
-describe('applyPivotClaimCors', () => {
-  const { applyPivotClaimCors, PIVOT_CLAIM_PATH } = jest.requireActual('./cors-csp-config');
-
-  function collect() {
-    const headers: Record<string, string> = {};
-    return { headers, set: (name: string, value: string) => (headers[name] = value) };
-  }
-
-  it('ignores other routes entirely', () => {
-    const { headers, set } = collect();
-    expect(applyPivotClaimCors({ method: 'POST', path: '/api/v1/overview' }, set)).toBe(false);
-    expect(headers).toEqual({});
-  });
-
-  it('opens CORS on the claim POST without ending the response', () => {
-    const { headers, set } = collect();
-    expect(applyPivotClaimCors({ method: 'POST', path: PIVOT_CLAIM_PATH }, set)).toBe(false);
-    expect(headers['Access-Control-Allow-Origin']).toBe('*');
-    expect(headers['Access-Control-Allow-Methods']).toBe('POST, OPTIONS');
-    expect(headers['Access-Control-Allow-Headers']).toBe('Content-Type');
-  });
-
-  it('fully answers the claim preflight', () => {
-    const { headers, set } = collect();
-    expect(applyPivotClaimCors({ method: 'OPTIONS', path: PIVOT_CLAIM_PATH }, set)).toBe(true);
-    expect(headers['Access-Control-Allow-Origin']).toBe('*');
-    expect(headers['Access-Control-Max-Age']).toBe('600');
   });
 });

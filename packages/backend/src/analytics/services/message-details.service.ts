@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AgentMessage } from '../../entities/agent-message.entity';
 import type { CallerAttribution } from '../../routing/proxy/caller-classifier';
-import type { PhoenixExplanation, PhoenixOperation } from '../../routing/autofix/phoenix.types';
+import type { RepairExplanation, RepairOperation } from '../../routing/autofix/healing.types';
 import { isSuccessStatus, type AutofixStatus, type RequestParamDefaults } from 'manifest-shared';
 import { ManifestRequest } from '../../entities/request.entity';
 import type { RecordingResponseBody } from '../../routing/proxy/attempt-recording.types';
@@ -54,14 +54,14 @@ export interface MessageDetailResponse {
     header_tier_color: string | null;
     autofix_applied: boolean;
     autofix_role: string | null;
-    autofix_operations: PhoenixOperation[] | null;
+    autofix_operations: RepairOperation[] | null;
     /** Phoenix's decision behind this provider attempt. */
     autofix_decision: {
       status: string | null;
       issueId: string | null;
       patchId: string | null;
       healAttemptId: string | null;
-      explanation?: PhoenixExplanation | null;
+      explanation?: RepairExplanation | null;
     } | null;
     /** The paired row (failed original ↔ successful retry), for the visual link. */
     autofix_sibling: { id: string; role: string | null; status: string } | null;
@@ -230,14 +230,14 @@ export class MessageDetailsService {
           attempts.some((attempt) => attempt.autofix_applied) ||
           (message?.autofix_applied ?? false),
         autofix_role: message?.autofix_role ?? null,
-        autofix_operations: (message?.autofix_operations as PhoenixOperation[] | null) ?? null,
+        autofix_operations: (message?.autofix_operations as RepairOperation[] | null) ?? null,
         autofix_decision:
           (message?.autofix_decision as {
             status: string | null;
             issueId: string | null;
             patchId: string | null;
             healAttemptId: string | null;
-            explanation?: PhoenixExplanation | null;
+            explanation?: RepairExplanation | null;
           } | null) ?? null,
         autofix_sibling,
         ...(request

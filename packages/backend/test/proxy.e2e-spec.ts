@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import request from 'supertest';
 import {
   createTestApp,
+  stubProviderDiscoveryFetch,
   TEST_OTLP_KEY,
   TEST_API_KEY,
   TEST_AGENT_ID,
@@ -15,9 +16,11 @@ import { ModelDiscoveryService } from '../src/model-discovery/model-discovery.se
 
 let app: INestApplication;
 let ds: DataSource;
+let restoreProviderFetch: () => void;
 
 beforeAll(async () => {
   app = await createTestApp();
+  restoreProviderFetch = stubProviderDiscoveryFetch();
 
   ds = app.get(DataSource);
 
@@ -86,6 +89,7 @@ beforeAll(async () => {
 }, 30000);
 
 afterAll(async () => {
+  restoreProviderFetch();
   await app.close();
 });
 
@@ -223,51 +227,17 @@ describe('Proxy E2E — /v1/chat/completions', () => {
   });
 
   it('resolves and attempts to forward to provider', async () => {
-    // This test verifies the full proxy pipeline: auth → resolve → forward.
-    // The forward will reach the real OpenAI API which rejects the fake key,
-    // proving the proxy successfully routed and forwarded the request.
     const res = await bearer(api().post('/v1/chat/completions')).send({
       messages: [{ role: 'user', content: 'hi' }],
       stream: false,
     });
 
-    // Whitelist of intentionally-handled status codes. If a status outside this
-    // set surfaces (e.g., a stray 404, 405, 501), the test should fail loudly
-    // instead of silently passing — that signals a real regression in the
-    // proxy pipeline. Forcing the assertion BEFORE the header check also
-    // prevents the original bug where a provider-returned 403 would skip the
-    // header verification entirely and be misread as success.
-    expect([200, 400, 401, 403, 429, 500, 502, 503, 504]).toContain(res.status);
-
-    // The AgentKeyAuthGuard rejects requests BEFORE the proxy resolves a model,
-    // so guard-emitted responses never carry X-Manifest-* headers. If the
-    // status is in the 4xx range that the guard could plausibly emit (401/403),
-    // we must prove that this response came from the provider — i.e., the
-    // proxy successfully passed auth and forwarded — by asserting that the
-    // routing meta headers are present. A guard rejection here would mean the
-    // setup in beforeAll is broken (TEST_OTLP_KEY no longer valid).
-    if (res.status === 401 || res.status === 403) {
-      expect(res.headers['x-manifest-tier']).toBeDefined();
-      expect(res.headers['x-manifest-model']).toBeDefined();
-      expect(res.headers['x-manifest-provider']).toBeDefined();
-      // Body shape from handleProviderError() with the forwarded status and
-      // source echoed in the error. Provider-defined error types are preserved,
-      // so `source` discriminates this path from the guard's Manifest error.
-      expect(res.body?.error?.status).toBe(res.status);
-      expect(res.body?.error?.source).toBe('provider');
-    } else if (res.status >= 500) {
-      // Two failure modes converge here:
-      //  - handleProviderError (provider returned 5xx)  → type: 'server_error', X-Manifest-* present
-      //  - handleProxyError    (network/throw in proxy) → type: 'server_error', no X-Manifest-* headers
-      // Whichever path fires, the envelope must be one of the two known shapes —
-      // a 5xx with no `error` object would indicate a regression.
-      expect(res.body?.error?.type).toBe('server_error');
-    } else if (res.status === 200) {
-      // Unlikely in CI (the fake key would be rejected), but if it succeeds
-      // we still expect the routing meta headers on the response.
-      expect(res.headers['x-manifest-tier']).toBeDefined();
-      expect(res.headers['x-manifest-model']).toBeDefined();
-    }
+    expect(res.status).toBe(401);
+    expect(res.headers['x-manifest-tier']).toBeDefined();
+    expect(res.headers['x-manifest-model']).toBeDefined();
+    expect(res.headers['x-manifest-provider']).toBeDefined();
+    expect(res.body.error.status).toBe(401);
+    expect(res.body.error.source).toBe('provider');
   });
 
   it('does not return guard 401 envelope when a valid agent key is supplied', async () => {

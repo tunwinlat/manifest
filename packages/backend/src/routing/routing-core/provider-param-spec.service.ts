@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import {
@@ -28,9 +27,6 @@ import {
 } from 'manifest-shared';
 import { isPrivacyMode } from '../../common/utils/privacy-mode';
 
-const MODELPARAMS_PACKAGE_JSON = 'modelparams/package.json';
-const MODELPARAMS_DATA_RELATIVE_PATH = 'dist/generated/data.js';
-const MODELPARAMS_API_DEFAULT_URL = 'https://modelparams.dev/api/v1/models.json';
 const MODELPARAMS_API_TIMEOUT_MS = 10000;
 /** Sanity bound on the buffered payload; today's catalog is ~0.6 MB. */
 const MODELPARAMS_API_MAX_BYTES = 16 * 1024 * 1024;
@@ -134,22 +130,21 @@ interface ProviderlessModelParamCandidate {
   model: string;
 }
 
-const requireFromThisModule = createRequire(__filename);
 
 @Injectable()
 export class ProviderParamSpecService implements OnModuleInit {
   private readonly logger = new Logger(ProviderParamSpecService.name);
   /**
-   * Seeded synchronously from the bundled modelparams package so the service
+   * Seeded synchronously from the bundled parameter catalog so the service
    * always has a catalog (offline installs, API outages, cold boots), then
-   * kept fresh from the modelparams.dev API.
+   * kept fresh from an operator-configured catalog.
    */
   private specs: ProviderParamSpecCatalog = loadModelparamsCatalog();
   private catalogEtag: string | null = null;
   private refreshInFlight: Promise<boolean> | null = null;
 
   onModuleInit(): void {
-    // Fire-and-forget so a slow modelparams.dev fetch can't delay app.listen()
+    // Fire-and-forget so a slow catalog refresh can't delay app.listen()
     // (same rationale as ModelsDevSyncService — see #1894). refreshCatalog
     // never rejects, so no dangling rejection to handle here.
     void this.refreshCatalog();
@@ -162,18 +157,19 @@ export class ProviderParamSpecService implements OnModuleInit {
   }
 
   /**
-   * Fetch the live catalog from modelparams.dev and swap it in atomically.
+   * Fetch the live catalog from the configured endpoint and swap it in atomically.
    * Conditional on the last ETag (304 = no work), validated before the swap,
    * and stale-on-error: any failure keeps the current catalog. Never rejects.
    * Returns true when a new catalog was applied.
    */
   refreshCatalog(): Promise<boolean> {
-    if (process.env.MODELPARAMS_API_DISABLED === 'true' || isPrivacyMode()) {
+    const url = process.env.MODELPARAMS_API_URL?.trim();
+    if (!url || process.env.MODELPARAMS_API_DISABLED === 'true' || isPrivacyMode()) {
       return Promise.resolve(false);
     }
     // Concurrent callers share one in-flight refresh instead of racing the swap.
     if (this.refreshInFlight) return this.refreshInFlight;
-    this.refreshInFlight = this.fetchAndSwapCatalog()
+    this.refreshInFlight = this.fetchAndSwapCatalog(url)
       .catch((err: unknown) => {
         this.logger.warn(`modelparams catalog refresh failed, keeping current catalog: ${err}`);
         return false;
@@ -184,8 +180,7 @@ export class ProviderParamSpecService implements OnModuleInit {
     return this.refreshInFlight;
   }
 
-  private async fetchAndSwapCatalog(): Promise<boolean> {
-    const url = process.env.MODELPARAMS_API_URL ?? MODELPARAMS_API_DEFAULT_URL;
+  private async fetchAndSwapCatalog(url: string): Promise<boolean> {
     let response: Response;
     try {
       response = await fetch(url, {
@@ -316,7 +311,7 @@ export class ProviderParamSpecService implements OnModuleInit {
 
 function loadModelparamsCatalog(): ProviderParamSpecCatalog {
   const catalog = parseModelParametersCatalog({ models: loadModelparamsCatalogData() });
-  if (!catalog) throw new Error('modelparams package returned an invalid MPS catalog');
+  if (!catalog) throw new Error('Invalid bundled model parameter catalog');
   return freezeCatalog(withManifestParamOverrides(catalog));
 }
 
@@ -336,14 +331,7 @@ function withManifestParamOverrides(catalog: ProviderParamSpecCatalog): Provider
 }
 
 function loadModelparamsCatalogData(): unknown {
-  const packageJsonPath = requireFromThisModule.resolve(MODELPARAMS_PACKAGE_JSON);
-  const dataPath = join(dirname(packageJsonPath), MODELPARAMS_DATA_RELATIVE_PATH);
-  const dataModule = readFileSync(dataPath, 'utf8');
-  // modelparams is ESM-only while the backend is CommonJS, so read the generated
-  // JSON-shaped catalog literal directly from the installed package.
-  const match = dataModule.match(/export const CATALOG = ([\s\S]*?);\nfunction authSuffix/);
-  if (!match) throw new Error('modelparams package catalog file has an unknown shape');
-  return JSON.parse(match[1]) as unknown;
+  return JSON.parse(readFileSync(join(__dirname, '../../catalogs/model-parameters.json'), 'utf8'));
 }
 
 function providerMetadataIdentity(

@@ -99,18 +99,13 @@ describe('SettingsAutofixSection', () => {
     });
   });
 
-  it('enables directly with the legal line as the consent act (no dialog)', async () => {
+  it('enables directly using the local healer (no dialog)', async () => {
     mockGetAutofix.mockResolvedValue({ enabled: false, consented: false });
     mockUpdateAutofix.mockResolvedValue({ enabled: true, consented: true });
     const { container } = render(() => <SettingsAutofixSection agentName={() => 'demo'} />);
 
     const btn = await waitForLoaded(container);
-    // The Terms/Privacy legal line sits under the card, no dialog anywhere.
-    expect(container.textContent).toContain('you agree to Manifest');
-    const terms = screen.getByRole('link', { name: 'Terms' });
-    const privacy = screen.getByRole('link', { name: 'Privacy Policy' });
-    expect(terms.getAttribute('href')).toBe('https://manifest.build/terms');
-    expect(privacy.getAttribute('href')).toBe('https://manifest.build/privacy');
+    expect(screen.queryByRole('link', { name: 'Terms' })).toBeNull();
 
     fireEvent.click(btn);
     expect(screen.queryByRole('dialog')).toBeNull();

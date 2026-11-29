@@ -123,10 +123,6 @@ describe('run', () => {
     );
   });
 
-  it('usage names the persistent anonymous install id in the telemetry notice', () => {
-    expect(USAGE).toContain('~/.config/manifest/telemetry-id');
-    expect(USAGE).toContain('MANIFEST_TELEMETRY_DISABLED=1');
-  });
 });
 
 describe('version constant', () => {

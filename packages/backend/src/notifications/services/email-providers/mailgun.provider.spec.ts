@@ -140,8 +140,8 @@ describe('MailgunProvider', () => {
     await provider.send({ to: 'user@test.com', subject: 'Test', html: '<p>Hi</p>' });
 
     const body = (global.fetch as jest.Mock).mock.calls[0][1].body as URLSearchParams;
-    expect(body.get('from')).toBe('Manifest <noreply@manifest.build>');
-    expect(body.get('h:Reply-To')).toBe('noreply@manifest.build');
+    expect(body.get('from')).toBe('Manifest <noreply@localhost>');
+    expect(body.get('h:Reply-To')).toBe('noreply@localhost');
   });
 
   it('includes text param when provided alongside all required fields', async () => {

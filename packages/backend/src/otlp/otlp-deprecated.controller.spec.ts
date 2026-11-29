@@ -114,7 +114,7 @@ describe('OtlpDeprecatedController', () => {
 
     it('includes the correct baseURL hint', () => {
       const result = controller.wrongChatPath();
-      expect(result.error.message).toContain('https://app.manifest.build/v1');
+      expect(result.error.message).toContain('Append /v1 to the base URL of your gateway');
     });
   });
 });

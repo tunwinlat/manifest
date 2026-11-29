@@ -606,7 +606,7 @@ describe('OpenaiOauthService', () => {
       const url = await service.generateAuthorizationUrl(
         'agent-1',
         'user-1',
-        'https://app.manifest.build',
+        'http://localhost:2099',
       );
 
       expect(url).toContain(

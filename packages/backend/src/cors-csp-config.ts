@@ -1,15 +1,6 @@
-// Single source of truth for the CORS allow-lists and the CSP `frame-src`
-// directive. CORS allows the hosted Wingman gateway tester in both dev and
-// production (it's a legitimate cross-origin caller of the gateway). The CSP
-// `frame-src` — which governs embedding the Wingman drawer in the dashboard —
-// stays dev-only, since that drawer is dead-code-eliminated from production.
-
-export const HOSTED_WINGMAN_ORIGIN = 'https://wingman.manifest.build';
-
 export interface DevOriginBuilderOptions {
   configuredOrigin: string;
   wingmanPort: number;
-  allowHostedWingman?: boolean;
 }
 
 export interface ProdOriginBuilderOptions {
@@ -19,7 +10,6 @@ export interface ProdOriginBuilderOptions {
    * gateway opt it in without a code change.
    */
   extraOrigins?: string;
-  allowHostedWingman?: boolean;
 }
 
 export interface FrameSrcOptions {
@@ -30,7 +20,6 @@ export interface FrameSrcOptions {
 export function buildDevAllowedOrigins({
   configuredOrigin,
   wingmanPort,
-  allowHostedWingman = true,
 }: DevOriginBuilderOptions): string[] {
   return Array.from(
     new Set([
@@ -38,20 +27,13 @@ export function buildDevAllowedOrigins({
       `http://localhost:${wingmanPort}`,
       `http://127.0.0.1:${wingmanPort}`,
       'http://localhost:3002',
-      ...(allowHostedWingman ? [HOSTED_WINGMAN_ORIGIN] : []),
     ]),
   );
 }
 
-// Production CORS allow-list. The dashboard is same-origin, but the hosted
-// Wingman gateway tester (https://wingman.manifest.build) is a legitimate
-// cross-origin caller of the gateway routes (`/v1/chat/completions`,
-// `/v1/messages`), so production must allow its origin. Exact match only, and
-// `credentials: false` at the call site keeps this safe: an allow-listed origin
-// still needs the user's own bearer key and no session cookie can ride along.
+// Production allows only explicitly configured origins.
 export function buildProdAllowedOrigins({
   extraOrigins,
-  allowHostedWingman = true,
 }: ProdOriginBuilderOptions = {}): string[] {
   const extras = (extraOrigins ?? '')
     .split(',')
@@ -60,7 +42,7 @@ export function buildProdAllowedOrigins({
     // match otherwise.
     .map((v) => v.trim().replace(/\/+$/, ''))
     .filter((v) => v.length > 0);
-  return Array.from(new Set([...(allowHostedWingman ? [HOSTED_WINGMAN_ORIGIN] : []), ...extras]));
+  return Array.from(new Set(extras));
 }
 
 export function buildFrameSrc({ isDev, wingmanPort }: FrameSrcOptions): string[] {
@@ -71,7 +53,6 @@ export function buildFrameSrc({ isDev, wingmanPort }: FrameSrcOptions): string[]
     "'self'",
     `http://localhost:${wingmanPort}`,
     `http://127.0.0.1:${wingmanPort}`,
-    HOSTED_WINGMAN_ORIGIN,
   ];
 }
 
@@ -188,39 +169,3 @@ export function applyPrivateNetworkAllow(
   if (typeof origin !== 'string' || !allowedOrigins.includes(origin)) return;
   setHeader('Access-Control-Allow-Private-Network', 'true');
 }
-
-/** Route path of the public pivot waiting-list claim. */
-export const PIVOT_CLAIM_PATH = '/api/v1/waitlist/pivot/claim';
-
-export interface PivotCorsRequest {
-  method: string;
-  path: string;
-}
-
-/**
- * Open CORS for the pivot waiting-list claim only. Self-hosted dashboards on
- * versions that still ship the waiting-list card post the claim straight
- * from the browser, so any origin must be allowed on
- * this one route. Safe because no credentials ride along (`fetch` sends none
- * cross-origin by default and the allow-list CORS runs with
- * `credentials: false`) and the route only accepts an email. Returns true
- * when it fully answered a preflight, so the caller ends the response.
- */
-export function applyPivotClaimCors(
-  req: PivotCorsRequest,
-  setHeader: (name: string, value: string) => void,
-): boolean {
-  if (req.path !== PIVOT_CLAIM_PATH) return false;
-  setHeader('Access-Control-Allow-Origin', '*');
-  setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  setHeader('Access-Control-Max-Age', '600');
-  return req.method === 'OPTIONS';
-}
-
-/**
- * Origin of the cloud pivot claim endpoint. Production self-hosted dashboards
- * post the claim cross-origin from the browser, so the CSP `connect-src`
- * must allow it — CORS alone is not enough, the CSP blocks the fetch first.
- */
-export const PIVOT_CLAIM_CLOUD_ORIGIN = 'https://app.manifest.build';

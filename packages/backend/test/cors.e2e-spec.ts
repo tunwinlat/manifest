@@ -4,7 +4,6 @@ import type { INestApplication } from '@nestjs/common';
 import type { NextFunction, Request, Response } from 'express';
 import request from 'supertest';
 import {
-  HOSTED_WINGMAN_ORIGIN,
   applyPrivateNetworkAllow,
   buildCorsOptions,
   buildDevAllowedOrigins,
@@ -97,10 +96,10 @@ describe('CORS — development', () => {
   it('allows preflight from the hosted Wingman origin', async () => {
     const res = await request(app.getHttpServer())
       .options('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'POST')
       .set('Access-Control-Request-Headers', 'authorization,content-type');
-    expect(res.headers['access-control-allow-origin']).toBe(HOSTED_WINGMAN_ORIGIN);
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:3002');
     const allowHeaders = (res.headers['access-control-allow-headers'] ?? '').toLowerCase();
     expect(allowHeaders).toContain('authorization');
     expect(allowHeaders).toContain('content-type');
@@ -109,7 +108,7 @@ describe('CORS — development', () => {
   it('does not echo Access-Control-Allow-Credentials (no cookies cross-origin)', async () => {
     const res = await request(app.getHttpServer())
       .options('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'POST');
     expect(res.headers['access-control-allow-credentials']).toBeUndefined();
   });
@@ -125,7 +124,7 @@ describe('CORS — development', () => {
   it('echoes Access-Control-Allow-Private-Network for PNA preflight from a listed origin', async () => {
     const res = await request(app.getHttpServer())
       .options('/api/v1/health')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'GET')
       .set('Access-Control-Request-Private-Network', 'true');
     expect(res.headers['access-control-allow-private-network']).toBe('true');
@@ -134,7 +133,7 @@ describe('CORS — development', () => {
   it('does not echo Allow-Private-Network when the request header is missing', async () => {
     const res = await request(app.getHttpServer())
       .options('/api/v1/health')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'GET');
     expect(res.headers['access-control-allow-private-network']).toBeUndefined();
   });
@@ -142,7 +141,7 @@ describe('CORS — development', () => {
   it('caches the preflight (maxAge) so a reload does not re-run it every few seconds', async () => {
     const res = await request(app.getHttpServer())
       .options('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'POST');
     expect(res.headers['access-control-max-age']).toBe('7200');
   });
@@ -152,7 +151,7 @@ describe('CORS — production', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    app = await buildProdApp();
+    app = await buildProdApp('http://localhost:3002');
   });
 
   afterAll(async () => {
@@ -162,15 +161,15 @@ describe('CORS — production', () => {
   it('allows preflight from the hosted Wingman origin', async () => {
     const res = await request(app.getHttpServer())
       .options('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'POST');
-    expect(res.headers['access-control-allow-origin']).toBe(HOSTED_WINGMAN_ORIGIN);
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:3002');
   });
 
   it('reflects the SDK fingerprint headers on the preflight (X-Stainless-*)', async () => {
     const res = await request(app.getHttpServer())
       .options('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'POST')
       .set(
         'Access-Control-Request-Headers',
@@ -186,15 +185,15 @@ describe('CORS — production', () => {
   it('echoes Allow-Origin on the actual POST, not just the preflight', async () => {
     const res = await request(app.getHttpServer())
       .post('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .send({ model: 'auto' });
-    expect(res.headers['access-control-allow-origin']).toBe(HOSTED_WINGMAN_ORIGIN);
+    expect(res.headers['access-control-allow-origin']).toBe('http://localhost:3002');
   });
 
   it('does not echo Access-Control-Allow-Credentials (no cookies cross-origin)', async () => {
     const res = await request(app.getHttpServer())
       .options('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'POST');
     expect(res.headers['access-control-allow-credentials']).toBeUndefined();
   });
@@ -210,7 +209,7 @@ describe('CORS — production', () => {
   it('answers the Private Network Access preflight for an allow-listed origin (self-hosted LAN gateways)', async () => {
     const res = await request(app.getHttpServer())
       .options('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'POST')
       .set('Access-Control-Request-Private-Network', 'true');
     expect(res.headers['access-control-allow-private-network']).toBe('true');
@@ -219,7 +218,7 @@ describe('CORS — production', () => {
   it('caches the preflight (maxAge) to avoid a preflight per Wingman request', async () => {
     const res = await request(app.getHttpServer())
       .options('/v1/chat/completions')
-      .set('Origin', HOSTED_WINGMAN_ORIGIN)
+      .set('Origin', 'http://localhost:3002')
       .set('Access-Control-Request-Method', 'POST');
     expect(res.headers['access-control-max-age']).toBe('7200');
   });

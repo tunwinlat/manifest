@@ -74,7 +74,7 @@ import '../styles/welcome.css';
 // Dev-only gateway tester, same compile-time gating as App.tsx: rollup drops
 // the component and its deps from production/self-hosted bundles. Mounted on
 // the activate step so the first request can be fired without leaving the UI.
-const WingmanDevTools = __DEV_MODE__
+const WingmanDevTools = __DEV_MODE__ && __WINGMAN_URL__
   ? lazy(() => import('../components/WingmanDevTools.jsx'))
   : null;
 
@@ -986,27 +986,6 @@ const Welcome: Component = () => {
                       </div>
                     </div>
                   </div>
-                  <Show when={autofixEnabled()}>
-                    <p class="autofix-consent__legal welcome__legal">
-                      By enabling Autofix, you agree to Manifest&apos;s{' '}
-                      <a
-                        href="https://manifest.build/terms"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Terms
-                      </a>{' '}
-                      and{' '}
-                      <a
-                        href="https://manifest.build/privacy"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Privacy Policy
-                      </a>
-                      .
-                    </p>
-                  </Show>
                   <Show when={harnessError()}>
                     <p
                       id="welcome-harness-error"

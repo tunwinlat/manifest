@@ -172,7 +172,7 @@ describe('ProviderClient — strict header contract on auth-critical paths', () 
     expect(url).not.toContain('AIza-secret');
   });
 
-  it('OpenRouter sends Bearer + HTTP-Referer + X-Title attribution headers', async () => {
+  it('OpenRouter sends Bearer + X-Title attribution headers', async () => {
     mockFetch.mockResolvedValue(new Response('{}', { status: 200 }));
 
     await client.forward({
@@ -187,7 +187,6 @@ describe('ProviderClient — strict header contract on auth-critical paths', () 
     expect(sentHeaders).toEqual({
       Authorization: 'Bearer sk-or-key',
       'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://manifest.build',
       'X-Title': 'Manifest',
     });
     expect(sentHeaders).not.toHaveProperty('x-api-key');

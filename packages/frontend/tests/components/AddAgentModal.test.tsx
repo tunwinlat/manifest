@@ -91,12 +91,9 @@ describe('AddAgentModal', () => {
     expect(container.textContent).toContain('Name your harness to start tracking');
   });
 
-  it('creates directly with the legal line as the consent act (no dialog)', async () => {
+  it('creates directly with local Autofix enabled (no dialog)', async () => {
     const { input, createBtn } = renderOpen();
-    // Autofix defaults on, so the Terms/Privacy legal line is visible.
-    expect(document.body.textContent).toContain('you agree to Manifest');
-    expect(document.querySelector('a[href="https://manifest.build/terms"]')).not.toBeNull();
-    expect(document.querySelector('a[href="https://manifest.build/privacy"]')).not.toBeNull();
+    expect(screen.queryByRole('link', { name: 'Terms' })).toBeNull();
 
     fireEvent.input(input, { target: { value: 'first-agent' } });
     fireEvent.click(createBtn);

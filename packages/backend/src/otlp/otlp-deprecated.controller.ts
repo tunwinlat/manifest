@@ -29,7 +29,7 @@ const WRONG_PATH_RESPONSE = {
   error: {
     message:
       'Use /v1/chat/completions (not /chat/completions). ' +
-      'Set your baseURL to https://app.manifest.build/v1',
+      'Append /v1 to the base URL of your gateway',
     type: 'invalid_request_error',
     status: 404,
   },

@@ -30,8 +30,8 @@ describe('configFilePath', () => {
 
 describe('normalizeOrigin', () => {
   it('reduces URLs to a lowercase origin', () => {
-    expect(normalizeOrigin('HTTPS://App.Manifest.Build/dashboard?x=1')).toBe(
-      'https://app.manifest.build',
+    expect(normalizeOrigin('HTTP://LOCALHOST:2099/dashboard?x=1')).toBe(
+      'http://localhost:2099',
     );
     expect(normalizeOrigin('http://localhost:2099/api')).toBe('http://localhost:2099');
   });

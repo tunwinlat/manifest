@@ -198,7 +198,7 @@ export function SubscriptionPlanEmail(props: SubscriptionPlanEmailProps) {
                 {copy.cta}
               </Button>
               {copy.ctaSecondary && (
-                <Button style={buttonSecondary} href="https://manifest.build/pricing">
+                <Button style={buttonSecondary} href={props.manageBillingUrl}>
                   {copy.ctaSecondary}
                 </Button>
               )}
@@ -282,11 +282,6 @@ function Footer(props: { preferencesUrl: string }) {
         <Text style={footerMuted}>
           <Link href={props.preferencesUrl} style={footerLink}>
             Manage email preferences
-          </Link>
-          {' · '}
-          (c) 2026 MNFST Inc.{' '}
-          <Link href="https://manifest.build" style={footerLink}>
-            manifest.build
           </Link>
         </Text>
       </Section>

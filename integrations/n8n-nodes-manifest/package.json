@@ -3,7 +3,7 @@
   "version": "0.2.3",
   "description": "Use Manifest's OpenAI-compatible model router from n8n workflows.",
   "license": "MIT",
-  "homepage": "https://manifest.build",
+  "homepage": "https://github.com/tunwinlat/manifest/tree/main/integrations/n8n-nodes-manifest",
   "keywords": [
     "n8n-community-node-package",
     "n8n",
@@ -14,17 +14,15 @@
     "model-router"
   ],
   "author": {
-    "name": "MNFST Inc.",
-    "email": "support@manifest.build",
-    "url": "https://manifest.build"
+    "name": "MNFST Inc."
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/mnfst/llm-gateway.git",
+    "url": "git+https://github.com/tunwinlat/manifest.git",
     "directory": "integrations/n8n-nodes-manifest"
   },
   "bugs": {
-    "url": "https://github.com/mnfst/llm-gateway/issues"
+    "url": "https://github.com/tunwinlat/manifest/issues"
   },
   "scripts": {
     "build": "n8n-node build",

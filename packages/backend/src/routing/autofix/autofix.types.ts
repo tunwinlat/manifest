@@ -1,9 +1,9 @@
 import type {
-  PhoenixExplanation,
-  PhoenixHealStatus,
-  PhoenixOperation,
-  PhoenixProviderError,
-} from './phoenix.types';
+  RepairExplanation,
+  RepairHealStatus,
+  RepairOperation,
+  RepairProviderError,
+} from './healing.types';
 
 /**
  * How an Autofix attempt ended:
@@ -30,14 +30,14 @@ export interface AutofixChainEntry {
   request: Record<string, unknown>;
   http_status: number;
   /** Absent on the terminal success entry. */
-  error?: PhoenixProviderError;
-  phoenix_status?: PhoenixHealStatus;
+  error?: RepairProviderError;
+  phoenix_status?: RepairHealStatus;
   issue_id?: string;
   patch_id?: string | null;
   heal_attempt_id?: string | null;
-  operations?: PhoenixOperation[] | null;
+  operations?: RepairOperation[] | null;
   /** Phoenix's human-readable "why" for the fix derived here (null when none). */
-  explanation?: PhoenixExplanation | null;
+  explanation?: RepairExplanation | null;
   patch_worked?: boolean;
 }
 

@@ -253,14 +253,7 @@ const Upgrade: Component = () => {
                       security.
                     </p>
                     <div class="upgrade-plan-card__cta">
-                      <a
-                        class="btn btn--primary"
-                        href="https://manifest.build/pricing"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Talk to sales
-                      </a>
+                      <span>Contact your instance administrator for enterprise options.</span>
                     </div>
                     <div class="upgrade-plan-card__bottom">
                       <div class="upgrade-plan-card__divider" />
@@ -286,12 +279,6 @@ const Upgrade: Component = () => {
                     </div>
                   </section>
                 </div>
-                <p class="upgrade-terms">
-                  Subject to our{' '}
-                  <a href="https://manifest.build/terms" target="_blank" rel="noopener noreferrer">
-                    terms and conditions
-                  </a>
-                </p>
               </>
             }
           >
@@ -322,14 +309,7 @@ const Upgrade: Component = () => {
                     Everything is negotiable. We build the plan around your team's needs.
                   </p>
                   <div class="upgrade-plan-card__cta">
-                    <a
-                      class="btn btn--primary"
-                      href="https://manifest.build/pricing"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Talk to sales
-                    </a>
+                    <span>Contact your instance administrator for enterprise options.</span>
                   </div>
                   <div class="upgrade-plan-card__bottom">
                     <div class="upgrade-plan-card__divider" />

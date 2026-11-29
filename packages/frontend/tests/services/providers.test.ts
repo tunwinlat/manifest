@@ -490,11 +490,9 @@ describe('PROVIDERS', () => {
   it('exposes Gemini Free as a managed free provider', () => {
     const provider = PROVIDERS.find((entry) => entry.id === 'gemini-free')!;
     expect(provider.name).toBe('Gemini Free');
-    expect(provider.subtitle).toBe('Free Gemini models via Manifest');
+    expect(provider.subtitle).toBe('Gemini models via your managed LiteLLM gateway');
     expect(provider.keyPlaceholder).toBe('sk-...');
-    expect(getRoutingProviderApiKeyUrl('gemini-free')).toBe(
-      'https://calendly.com/sebastien-manifest/30min',
-    );
+    expect(getRoutingProviderApiKeyUrl('gemini-free')).toBeUndefined();
   });
 
   it('exposes the current Meta Muse Spark catalog and Contributor warning', () => {
@@ -1040,6 +1038,7 @@ describe('PROVIDERS', () => {
   it('requires an API key URL for every provider that needs one', () => {
     const missingProviderIds = PROVIDERS.filter(
       (provider) =>
+        provider.id !== 'gemini-free' &&
         !provider.noKeyRequired &&
         !provider.deviceLogin &&
         !provider.subscriptionOnly &&

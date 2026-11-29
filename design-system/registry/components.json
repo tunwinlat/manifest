@@ -389,6 +389,20 @@
         "modals.css"
       ]
     },
+    "admin-users": {
+      "classes": [
+        "admin-users__actions",
+        "admin-users__checkbox",
+        "admin-users__email",
+        "admin-users__empty",
+        "admin-users__name",
+        "admin-users__shared",
+        "admin-users__table"
+      ],
+      "files": [
+        "multi-user.css"
+      ]
+    },
     "afx-kpi-line": {
       "classes": [
         "afx-kpi-line",
@@ -513,31 +527,6 @@
         "routing-providers.css"
       ]
     },
-    "api-bot-banner": {
-      "classes": [
-        "api-bot-banner",
-        "api-bot-banner__text"
-      ],
-      "files": [
-        "api-bot.css"
-      ]
-    },
-    "api-bot-btn": {
-      "classes": [
-        "api-bot-btn"
-      ],
-      "files": [
-        "api-bot.css"
-      ]
-    },
-    "api-bot-close": {
-      "classes": [
-        "api-bot-close"
-      ],
-      "files": [
-        "api-bot.css"
-      ]
-    },
     "api-key-display": {
       "classes": [
         "api-key-display__code",
@@ -640,8 +629,7 @@
         "auth-form__success"
       ],
       "files": [
-        "auth.css",
-        "discovery.css"
+        "auth.css"
       ]
     },
     "auth-header": {
@@ -940,6 +928,14 @@
         "routing-providers.css"
       ]
     },
+    "connection-share": {
+      "classes": [
+        "connection-share"
+      ],
+      "files": [
+        "multi-user.css"
+      ]
+    },
     "connections-panel": {
       "classes": [
         "connections-panel",
@@ -1108,7 +1104,6 @@
       "files": [
         "connection-detail.css",
         "custom-select.css",
-        "discovery.css",
         "routing-providers.css"
       ]
     },
@@ -1162,51 +1157,6 @@
       ],
       "files": [
         "overview.css"
-      ]
-    },
-    "discovery-actions": {
-      "classes": [
-        "discovery-actions"
-      ],
-      "files": [
-        "discovery.css"
-      ]
-    },
-    "discovery-card": {
-      "classes": [
-        "discovery-card",
-        "discovery-card__desc",
-        "discovery-card__form",
-        "discovery-card__intro",
-        "discovery-card__logo",
-        "discovery-card__title"
-      ],
-      "files": [
-        "discovery.css"
-      ]
-    },
-    "discovery-form": {
-      "classes": [
-        "discovery-form"
-      ],
-      "files": [
-        "discovery.css"
-      ]
-    },
-    "discovery-select": {
-      "classes": [
-        "discovery-select--empty"
-      ],
-      "files": [
-        "discovery.css"
-      ]
-    },
-    "dither-ground": {
-      "classes": [
-        "dither-ground"
-      ],
-      "files": [
-        "api-bot.css"
       ]
     },
     "drawer": {
@@ -3651,6 +3601,15 @@
         "controls.css"
       ]
     },
+    "shared-chip": {
+      "classes": [
+        "shared-chip",
+        "shared-chip--unavailable"
+      ],
+      "files": [
+        "multi-user.css"
+      ]
+    },
     "sidebar": {
       "classes": [
         "sidebar",
@@ -3672,18 +3631,6 @@
       "files": [
         "controls.css",
         "theme.css"
-      ]
-    },
-    "sidebar-api-bot": {
-      "classes": [
-        "sidebar-api-bot",
-        "sidebar-api-bot__close",
-        "sidebar-api-bot__image",
-        "sidebar-api-bot__text",
-        "sidebar-api-bot__title"
-      ],
-      "files": [
-        "api-bot.css"
       ]
     },
     "sidebar-upgrade": {
@@ -5075,9 +5022,6 @@
     "connection-detail.css": [
       "pages/providers/ConnectionDetail.tsx"
     ],
-    "discovery.css": [
-      "pages/Discovery.tsx"
-    ],
     "filter-select.css": [
       "components/FilterSelect.tsx"
     ],
@@ -5143,8 +5087,8 @@
   "stats": {
     "tokens": 79,
     "darkOverrides": 38,
-    "blocks": 320,
-    "classes": 1711,
+    "blocks": 314,
+    "classes": 1702,
     "canonicalRules": 46,
     "ghostRules": 46
   }

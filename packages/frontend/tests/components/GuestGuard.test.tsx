@@ -49,7 +49,7 @@ describe('GuestGuard', () => {
     });
   });
 
-  it('redirects to the discovery step when it is still pending for the user', async () => {
+  it('ignores an obsolete pending survey marker', async () => {
     localStorage.setItem('manifest_discovery_pending_u1', '/welcome');
     mockSessionData = {
       data: { user: { id: 'u1', name: 'Test' } },
@@ -61,7 +61,7 @@ describe('GuestGuard', () => {
       </GuestGuard>
     ));
     await vi.waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/discovery?next=%2Fwelcome', { replace: true });
+      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
     });
   });
 

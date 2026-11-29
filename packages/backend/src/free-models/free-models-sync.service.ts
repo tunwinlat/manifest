@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { isPrivacyMode } from '../common/utils/privacy-mode';
@@ -28,11 +30,6 @@ interface GitHubDataJson {
   providers: GitHubProvider[];
 }
 
-// Pinned to an immutable commit SHA so a compromise of the awesome-free-llm-apis
-// repo (or its `main` branch) cannot deliver a poisoned data.json that the
-// frontend would render. Bump this SHA when refreshing the upstream data.
-const GITHUB_RAW_REF = '8b0feb0e3adda96455bcc380b815454944ff3832';
-const GITHUB_RAW_URL = `https://raw.githubusercontent.com/mnfst/awesome-free-llm-apis/${GITHUB_RAW_REF}/data.json`;
 const FETCH_TIMEOUT_MS = 10000;
 
 function isHttpsUrl(value: unknown): value is string {
@@ -67,13 +64,16 @@ function isValidProvider(p: unknown): p is GitHubProvider {
 @Injectable()
 export class FreeModelsSyncService implements OnModuleInit {
   private readonly logger = new Logger(FreeModelsSyncService.name);
-  private cache: GitHubProvider[] = [];
-  private lastFetchedAt: Date | null = null;
+  private readonly bundled = JSON.parse(
+    readFileSync(join(__dirname, '../catalogs/free-models.json'), 'utf8'),
+  ) as GitHubDataJson;
+  private cache: GitHubProvider[] = this.bundled.providers.filter(isValidProvider);
+  private lastFetchedAt = new Date(this.bundled.lastUpdated);
 
   onModuleInit(): void {
-    // Fire-and-forget so a slow GitHub fetch can't delay app.listen() and trip
+    // Fire-and-forget so a slow catalog fetch can't delay app.listen() and trip
     // Railway's healthcheck (see #1894). Nothing reads this cache during boot;
-    // the free-models endpoints tolerate an empty cache until the fetch lands.
+    // the bundled snapshot is available immediately.
     void this.refreshCache().catch((err) => {
       this.logger.error(`Startup free models sync failed: ${err}`);
     });
@@ -85,8 +85,9 @@ export class FreeModelsSyncService implements OnModuleInit {
       this.logger.log('Privacy mode enabled; skipping GitHub free-models refresh.');
       return 0;
     }
-    this.logger.log('Refreshing free models cache from GitHub...');
-    const data = await this.fetchData();
+    const url = process.env['FREE_MODELS_CATALOG_URL']?.trim();
+    if (!url) return 0;
+    const data = await this.fetchData(url);
     if (!data) return 0;
 
     const validated = data.providers.filter((p) => {
@@ -115,11 +116,11 @@ export class FreeModelsSyncService implements OnModuleInit {
     return this.lastFetchedAt;
   }
 
-  private async fetchData(): Promise<GitHubDataJson | null> {
+  private async fetchData(url: string): Promise<GitHubDataJson | null> {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-      const res = await fetch(GITHUB_RAW_URL, { signal: controller.signal });
+      const res = await fetch(url, { signal: controller.signal });
       if (!res.ok) {
         this.logger.error(`GitHub raw returned ${res.status}`);
         return null;

@@ -279,7 +279,7 @@ describe('ProxyExceptionFilter', () => {
       const content = res.json.mock.calls[0][0].choices[0].message.content;
       expect(content).toContain('[🦚 Manifest M500]');
       expect(content).toContain('Something broke on our end');
-      expect(content).toContain('https://manifest.build/llm-gateway/docs/errors/M500/');
+      expect(content).toContain('https://github.com/tunwinlat/manifest/blob/main/docs/errors.md#m500');
     });
 
     it('converts unknown auth message to friendly message', () => {

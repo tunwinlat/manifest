@@ -5,7 +5,7 @@ import { ErrorPagesService } from './error-pages.service';
 
 /**
  * Public, unauthenticated read API consumed by the marketing site
- * (manifest.build/errors/...). Gated by MANIFEST_PUBLIC_STATS, 404 (not 403)
+ * for operator-published documentation. Gated by MANIFEST_PUBLIC_STATS, 404 (not 403)
  * when disabled so probes can't distinguish "off" from "absent".
  */
 @Controller('api/v1/public/error-pages')

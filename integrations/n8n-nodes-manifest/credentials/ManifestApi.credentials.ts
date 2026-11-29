@@ -16,17 +16,17 @@ export class ManifestApi implements ICredentialType {
 		dark: 'file:../nodes/Manifest/manifest-logo.dark.svg',
 	} as const;
 
-	documentationUrl = 'https://manifest.build/llm-gateway/docs/introduction/';
+	documentationUrl = 'https://github.com/tunwinlat/manifest#readme';
 
 	properties: INodeProperties[] = [
 		{
 			displayName: 'Base URL',
 			name: 'baseUrl',
 			type: 'string',
-			default: 'https://app.manifest.build',
-			placeholder: 'https://app.manifest.build',
+			default: 'http://localhost:2099',
+			placeholder: 'http://localhost:2099',
 			required: true,
-			description: 'Manifest Cloud URL or your self-hosted Manifest URL',
+			description: 'URL of your Manifest instance',
 		},
 		{
 			displayName: 'API Key',

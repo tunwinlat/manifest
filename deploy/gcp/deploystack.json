@@ -1,9 +1,9 @@
 {
   "title": "Manifest",
   "description": "Deploy Manifest on Google Cloud Run with Cloud SQL and durable Cloud Storage request recordings.",
-  "logo": "https://raw.githubusercontent.com/mnfst/llm-gateway/HEAD/.github/assets/logo-dark.svg",
+  "logo": "https://raw.githubusercontent.com/tunwinlat/manifest/HEAD/.github/assets/logo-dark.svg",
   "duration": 15,
-  "documentationLink": "https://manifest.build/llm-gateway/docs/introduction/",
+  "documentationLink": "https://github.com/tunwinlat/manifest#readme",
   "variables": [
     {
       "name": "project_id",
@@ -26,7 +26,7 @@
       "name": "image_url",
       "prompt": "Manifest image",
       "type": "string",
-      "default": "docker.io/manifestdotbuild/manifest:6"
+      "default": "ghcr.io/tunwinlat/manifest:latest"
     },
     {
       "name": "database_tier",

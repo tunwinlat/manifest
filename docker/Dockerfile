@@ -66,10 +66,10 @@ WORKDIR /app
 
 LABEL org.opencontainers.image.title="Manifest" \
       org.opencontainers.image.description="Open-source AI model router. Plug your agents into any provider and send each query to the right model." \
-      org.opencontainers.image.url="https://manifest.build" \
-      org.opencontainers.image.documentation="https://manifest.build/llm-gateway/docs/introduction/" \
-      org.opencontainers.image.source="https://github.com/mnfst/llm-gateway" \
-      org.opencontainers.image.vendor="MNFST Inc." \
+      org.opencontainers.image.url="https://github.com/tunwinlat/manifest" \
+      org.opencontainers.image.documentation="https://github.com/tunwinlat/manifest#readme" \
+      org.opencontainers.image.source="https://github.com/tunwinlat/manifest" \
+      org.opencontainers.image.vendor="tunwinlat" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.base.name="gcr.io/distroless/nodejs24-debian13:nonroot" \
       org.opencontainers.image.base.digest="sha256:b087b405441cd3e8eab9bd53ae3dd1c2b824e7ce13f25c5e9bb353fbdb3f4544"
@@ -89,7 +89,7 @@ COPY --from=build --chown=nonroot:nonroot /app/packages/backend/dist packages/ba
 COPY --from=build --chown=nonroot:nonroot /app/packages/frontend/dist packages/frontend/dist
 COPY --chown=nonroot:nonroot packages/shared/package.json packages/shared/
 COPY --chown=nonroot:nonroot packages/backend/package.json packages/backend/
-# The telemetry sender reads the canonical Manifest version from this
+# The version checker reads the canonical Manifest version from this
 # file at boot. Without it, readManifestVersion() falls back to "unknown"
 # and the sender ends up posting invalid semver to the ingest endpoint.
 COPY --chown=nonroot:nonroot packages/manifest/package.json packages/manifest/

@@ -15,14 +15,9 @@ vi.mock('../../src/services/setup-status.js', () => ({
 }));
 
 import McpServer, { clientSetups } from '../../src/pages/integrations/McpServer';
-import { mcpEndpoint, installOrigin, setupOrigin } from '../../src/services/install-endpoints';
+import { mcpEndpoint, installOrigin } from '../../src/services/install-endpoints';
 
 describe('install-endpoints', () => {
-  it('uses app for new Cloud setup on either Cloud host', () => {
-    expect(setupOrigin('https://app.manifest.build')).toBe('https://app.manifest.build');
-    expect(setupOrigin('https://gateway.manifest.build')).toBe('https://app.manifest.build');
-    expect(setupOrigin('https://manifest.example.com')).toBe('https://manifest.example.com');
-  });
 
   it('derives the origin from the browser', () => {
     expect(installOrigin()).toBe(window.location.origin);
@@ -144,7 +139,7 @@ describe('MCP server page', () => {
   it('explains the read-only scope and links to the tool list', async () => {
     const { container } = await renderReady();
     expect(container.textContent).toContain('never sees the write');
-    const link = container.querySelector('a[href="https://manifest.build/llm-gateway/docs/integrations/mcp/"]');
+    const link = container.querySelector('a[href="https://github.com/tunwinlat/manifest#clients"]');
     expect(link).not.toBeNull();
     expect(link?.getAttribute('rel')).toBe('noopener noreferrer');
   });

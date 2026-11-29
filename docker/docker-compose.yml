@@ -47,7 +47,7 @@ services:
   manifest:
     # MANIFEST_IMAGE makes the compose file usable with a private or fork-owned
     # registry without maintaining a divergent compose file.
-    image: ${MANIFEST_IMAGE:-manifestdotbuild/manifest}:${MANIFEST_VERSION:-latest}
+    image: ${MANIFEST_IMAGE:-ghcr.io/tunwinlat/manifest}:${MANIFEST_VERSION:-latest}
     ports:
       - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_PORT:-${PORT:-2099}}:${PORT:-2099}"
     # Lets the container reach LLM servers running on the host (Ollama,
@@ -156,13 +156,13 @@ services:
       - SENTRY_DSN=${SENTRY_DSN:-}
       - SENTRY_ENVIRONMENT=${SENTRY_ENVIRONMENT:-}
       - SENTRY_RELEASE=${SENTRY_RELEASE:-}
-      # Anonymous usage telemetry (opt-out). Set MANIFEST_TELEMETRY_DISABLED=1
-      # to disable, or point TELEMETRY_ENDPOINT at your own collector. See
-      # https://manifest.build/llm-gateway/docs/self-hosted/#telemetry for the payload shape.
-      - MANIFEST_TELEMETRY_DISABLED=${MANIFEST_TELEMETRY_DISABLED:-0}
-      - TELEMETRY_ENDPOINT=${TELEMETRY_ENDPOINT:-}
-      # Strict privacy mode: keep Manifest-operated reporting and public
-      # catalog refreshes off this deployment.
+      # Optional operator-managed catalog sources and LiteLLM gateway.
+      - FREE_MODELS_CATALOG_URL=${FREE_MODELS_CATALOG_URL:-}
+      - MODELPARAMS_API_URL=${MODELPARAMS_API_URL:-}
+      - CREDITS_BASE_URL=${CREDITS_BASE_URL:-}
+      - CREDITS_MASTER_KEY=${CREDITS_MASTER_KEY:-}
+      - CREDITS_GEMINI_FREE_MAX_BUDGET=${CREDITS_GEMINI_FREE_MAX_BUDGET:-}
+      - CREDITS_AUTO_PROVISION_ALLOWLIST=${CREDITS_AUTO_PROVISION_ALLOWLIST:-}
       - MANIFEST_PRIVACY_MODE=${MANIFEST_PRIVACY_MODE:-false}
       # Daily Harness usage rollup. Reads stay off until backfill parity passes.
       - AGENT_USAGE_DAILY_WORKER=${AGENT_USAGE_DAILY_WORKER:-}

@@ -330,13 +330,15 @@ jobs:
   upgrade-smoke:
     name: Upgrade smoke test (populated DB)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
+    env:
+      MANIFEST_IMAGE: manifest-ci
     # The `smoke` job above always boots against a fresh, empty database, so
     # it can never catch a dependency or migration change that only breaks
     # when upgrading an existing install. That is exactly how the Better Auth
     # 1.7 bump (#2757) shipped green and then crashed every populated
     # deployment at auth startup (rolled back in #2801). This job replays the
-    # real upgrade path: boot the latest *published* image, populate the
+    # real upgrade path: boot the base revision, populate the
     # database through the actual setup + login flow, then swap in the
     # PR-built image against the same Postgres volume and verify it comes up
     # healthy with the existing data and session intact.
@@ -345,20 +347,22 @@ jobs:
 
       - uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
 
-      - name: Pull the published baseline image
-        run: |
-          docker pull manifestdotbuild/manifest:latest
-          docker tag manifestdotbuild/manifest:latest \
-            manifestdotbuild/manifest:published-baseline
+      - name: Build the baseline from the target branch
+        uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83
+        with:
+          context: https://github.com/${{ github.repository }}.git#${{ github.event.pull_request.base.sha || github.sha }}
+          file: docker/Dockerfile
+          load: true
+          tags: manifest-ci:base
 
-      - name: Build the PR image as manifestdotbuild/manifest:pr-candidate
+      - name: Build the PR image as manifest-ci:pr-candidate
         uses: docker/build-push-action@263435318d21b8e681c14492fe198d362a7d2c83 # v6.18.0
         with:
           context: .
           file: docker/Dockerfile
           push: false
           load: true
-          tags: manifestdotbuild/manifest:pr-candidate
+          tags: manifest-ci:pr-candidate
           platforms: linux/amd64
           cache-from: type=gha,scope=smoke-amd64
           cache-to: type=gha,mode=max,scope=smoke-amd64
@@ -383,7 +387,7 @@ jobs:
       - name: Boot the published baseline and populate the database
         working-directory: docker
         env:
-          MANIFEST_VERSION: published-baseline
+          MANIFEST_VERSION: base
         run: |
           docker compose up -d
           for i in $(seq 1 60); do
@@ -483,6 +487,7 @@ jobs:
     timeout-minutes: 15
     env:
       MANIFEST_IMAGE: manifest-ci
+      MANIFEST_VERSION: smoke
     # Exercises the published one-liner path — docker/install.sh pulled
     # from HTTP — against the branch-under-test. The default source
     # (raw.githubusercontent.com/.../main) would always test `main` even
@@ -500,9 +505,7 @@ jobs:
           file: docker/Dockerfile
           push: false
           load: true
-          tags: |
-            manifest-ci:latest
-            manifestdotbuild/manifest:latest
+          tags: manifest-ci:smoke
           platforms: linux/amd64
           cache-from: type=gha,scope=smoke-amd64
           cache-to: type=gha,mode=max,scope=smoke-amd64
@@ -521,7 +524,6 @@ jobs:
       - name: Run install.sh against the local source
         env:
           MANIFEST_INSTALLER_SOURCE: http://127.0.0.1:38000
-          MANIFEST_IMAGE: manifest-ci
         run: |
           bash docker/install.sh --dir "$RUNNER_TEMP/install-smoke" --yes
 

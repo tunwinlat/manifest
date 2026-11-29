@@ -1,7 +1,6 @@
 import { FreeModelsSyncService } from './free-models-sync.service';
 
-const GITHUB_RAW_URL =
-  'https://raw.githubusercontent.com/mnfst/awesome-free-llm-apis/8b0feb0e3adda96455bcc380b815454944ff3832/data.json';
+const GITHUB_RAW_URL = 'https://catalog.example/data.json';
 
 const sampleData = {
   lastUpdated: '2026-04-17',
@@ -55,12 +54,20 @@ describe('FreeModelsSyncService', () => {
   let service: FreeModelsSyncService;
 
   beforeEach(() => {
+    process.env.FREE_MODELS_CATALOG_URL = GITHUB_RAW_URL;
     service = new FreeModelsSyncService();
     fetchSpy = jest.spyOn(global, 'fetch');
   });
 
   afterEach(() => {
+    delete process.env.FREE_MODELS_CATALOG_URL;
     fetchSpy.mockRestore();
+  });
+
+  it('skips remote discovery until an operator supplies a catalog', async () => {
+    delete process.env.FREE_MODELS_CATALOG_URL;
+    expect(await service.refreshCache()).toBe(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   describe('onModuleInit', () => {
@@ -108,19 +115,21 @@ describe('FreeModelsSyncService', () => {
     });
 
     it('returns 0 when API returns non-OK status', async () => {
+      const snapshot = service.getAll();
       fetchSpy.mockResolvedValue({ ok: false, status: 503 });
 
       const count = await service.refreshCache();
       expect(count).toBe(0);
-      expect(service.getAll()).toHaveLength(0);
+      expect(service.getAll()).toBe(snapshot);
     });
 
     it('returns 0 when fetch throws', async () => {
+      const snapshot = service.getAll();
       fetchSpy.mockRejectedValue(new Error('Network error'));
 
       const count = await service.refreshCache();
       expect(count).toBe(0);
-      expect(service.getAll()).toHaveLength(0);
+      expect(service.getAll()).toBe(snapshot);
     });
 
     it('returns 0 when providers array is missing', async () => {
@@ -265,26 +274,26 @@ describe('FreeModelsSyncService', () => {
   });
 
   describe('getAll', () => {
-    it('returns empty array initially', () => {
-      expect(service.getAll()).toEqual([]);
+    it('serves the bundled catalog before refresh', () => {
+      expect(service.getAll().map((entry) => entry.name)).toContain('Cohere');
     });
   });
 
   describe('getLastFetchedAt', () => {
-    it('returns null before any refresh', () => {
-      expect(service.getLastFetchedAt()).toBeNull();
+    it('returns the snapshot date before any refresh', () => {
+      expect(service.getLastFetchedAt()?.toISOString()).toBe('2026-04-20T00:00:00.000Z');
     });
 
     it('does not update when fetch fails', async () => {
       fetchSpy.mockRejectedValue(new Error('fail'));
       await service.refreshCache();
-      expect(service.getLastFetchedAt()).toBeNull();
+      expect(service.getLastFetchedAt()?.toISOString()).toBe('2026-04-20T00:00:00.000Z');
     });
 
     it('does not update when API returns non-OK', async () => {
       fetchSpy.mockResolvedValue({ ok: false, status: 500 });
       await service.refreshCache();
-      expect(service.getLastFetchedAt()).toBeNull();
+      expect(service.getLastFetchedAt()?.toISOString()).toBe('2026-04-20T00:00:00.000Z');
     });
   });
 });

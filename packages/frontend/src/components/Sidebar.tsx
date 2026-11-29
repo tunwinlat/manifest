@@ -2,10 +2,9 @@ import { A, useLocation } from '@solidjs/router';
 import { Show, createSignal, createResource, type Component } from 'solid-js';
 import { getBillingStatus } from '../services/api/billing.js';
 import { FREE_REQUEST_LIMIT_LABEL } from '../services/billing-display.js';
-import { checkIsSelfHosted, checkMcpEnabled, checkPrivacyMode } from '../services/setup-status.js';
+import { checkIsSelfHosted, checkMcpEnabled } from '../services/setup-status.js';
 import { checkIsAdmin } from '../services/api/admin.js';
 import AddAgentModal from './AddAgentModal.jsx';
-import ApiBotAnnouncement from './ApiBotAnnouncement.jsx';
 
 interface SidebarProps {
   mobileOpen?: boolean;
@@ -35,8 +34,6 @@ const Sidebar: Component<SidebarProps> = (props) => {
   // status like the Local one does, rather than appearing and then vanishing
   // on the installs that don't have it.
   const [mcpEnabled] = createResource(checkMcpEnabled);
-  // Fork: hosted-product promos stay off in privacy mode.
-  const [privacyMode] = createResource(checkPrivacyMode);
   // Fork: the Administration section is for the install's administrators.
   const [isAdmin] = createResource(checkIsAdmin);
   const [billing] = createResource(async () => {
@@ -190,11 +187,6 @@ const Sidebar: Component<SidebarProps> = (props) => {
 
       <div class="sidebar__spacer" />
 
-      {/* API Bot announcement: per-session dismiss, links to
-          manifest.build/api-bot/. Hidden in privacy mode (fork). */}
-      <Show when={privacyMode() === false}>
-        <ApiBotAnnouncement />
-      </Show>
 
       <Show when={!selfHosted() && showUpgrade()}>
         <div class="sidebar-usage">

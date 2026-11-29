@@ -30,7 +30,6 @@ import { ModelsDevSyncService } from '../../database/models-dev-sync.service';
 import { ProviderParamSpecService } from '../routing-core/provider-param-spec.service';
 import { resolveModelCapabilityMetadata } from '../../model-discovery/model-capabilities';
 import { classifyCaller } from './caller-classifier';
-import { ObservationReporter } from '../autofix/observation-reporter';
 import type { AutofixRecord } from '../autofix/autofix.types';
 import { sanitizeRequestHeaders } from './request-headers';
 import { buildProxySessionScope } from './proxy-session-scope';
@@ -139,7 +138,6 @@ export class ProxyController {
     private readonly reasoningCache: ReasoningContentCache,
     private readonly modelDiscovery: ModelDiscoveryService,
     private readonly planService: PlanService,
-    private readonly observationReporter: ObservationReporter,
     private readonly providerParamSpecs: ProviderParamSpecService,
     private readonly modelsDevSync: ModelsDevSyncService,
     private readonly contentGuardrails: ContentGuardrailService,
@@ -450,46 +448,6 @@ export class ProxyController {
       if (!providerResponse.ok) {
         const errorBody = await providerResponse.text();
         await forward.attempt?.finishRecording?.(recordingResponseFromText(errorBody));
-        // Evidence feed (AUTOFIX_REPORT_ALL_4XX). Autofix already hands Phoenix
-        // the full body for the requests it heals; every other request-side 4xx
-        // reaches Phoenix only via Peacock's hourly scrape, which carries the
-        // model-parameter snapshot and not the messages. Report it live instead —
-        // but only for agents that turned Autofix on (the reporter's own gate).
-        //
-        // `traceId` is the `traceparent` id Peacock's scrape reports for the same
-        // row, so a scraped duplicate collapses onto this one in Phoenix's ledger.
-        // Callers that send no `traceparent` get a fresh id, which the scrape
-        // cannot match — those failures are recorded twice until the scrape is
-        // retired for live traffic.
-        //
-        // Autofix reports the PRIMARY attempt itself. The fallback chain runs
-        // after it, so when the response we're about to return came from a
-        // fallback model it is a different provider/model failing and Phoenix has
-        // never seen it — skipping on `autofix` alone would hide it.
-        const alreadyReportedByAutofix = Boolean(autofix) && !meta.fallbackFromModel;
-        const wireRequestBody = forward.wireRequestBody;
-        const wireApiMode = forward.wireApiMode;
-        const wireFormat = forward.wireFormat;
-        if (!alreadyReportedByAutofix && meta.auth_type && wireRequestBody && wireFormat) {
-          this.observationReporter.report({
-            traceId: traceId ?? uuid(),
-            tenantId,
-            agentId: req.ingestionContext.agentId,
-            provider: meta.provider,
-            model: meta.model,
-            authType: meta.auth_type,
-            apiMode: wireApiMode ?? apiMode,
-            requestBody: wireRequestBody,
-            providerWire: {
-              format: wireFormat,
-              ...(forward.wireRequestUrl ? { url: forward.wireRequestUrl } : {}),
-              body: wireRequestBody,
-            },
-            status: providerResponse.status,
-            errorBody,
-            responseTimeMs: Date.now() - startTime,
-          });
-        }
         await handleProviderError(
           res,
           req.ingestionContext,

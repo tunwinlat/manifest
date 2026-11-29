@@ -1,6 +1,6 @@
 import { scrubSecrets } from '../../common/utils/secret-scrub';
 import { providerDetailMessage } from '../proxy/proxy-error-sanitizer';
-import type { PhoenixProviderError } from './phoenix.types';
+import type { RepairProviderError } from './healing.types';
 
 const MAX_MESSAGE_LENGTH = 2000;
 
@@ -29,7 +29,7 @@ function coerceScrubbed(value: unknown): string | null {
  * message). Secrets are scrubbed and the message is length-capped so
  * we never ship a key or an unbounded blob to the healing service.
  */
-export function normalizeProviderError(rawBody: string): PhoenixProviderError {
+export function normalizeProviderError(rawBody: string): RepairProviderError {
   let parsed: Record<string, unknown> | null = null;
   try {
     const json = JSON.parse(rawBody) as unknown;
@@ -63,12 +63,12 @@ export function normalizeProviderError(rawBody: string): PhoenixProviderError {
 const MAX_FIELD_LENGTH = 1024;
 
 /** The same error stripped of its dimensions — the fallback when they don't fit. */
-function bare(message: string): PhoenixProviderError {
+function bare(message: string): RepairProviderError {
   return { message, type: null, param: null, code: null };
 }
 
 /** Build the envelope, omitting the dimensions the provider didn't give us. */
-function envelopeOf(error: PhoenixProviderError, message: string): string {
+function envelopeOf(error: RepairProviderError, message: string): string {
   return JSON.stringify({
     error: {
       message,
@@ -95,10 +95,10 @@ function envelopeOf(error: PhoenixProviderError, message: string): string {
  * {@link normalizeProviderError}. The result never exceeds {@link MAX_MESSAGE_LENGTH} and
  * always parses — only field *contents* are trimmed, never the JSON.
  */
-export function serializeProviderError(error: PhoenixProviderError): string {
+export function serializeProviderError(error: RepairProviderError): string {
   const clip = (v: string | null | undefined) =>
     v ? scrubSecrets(v).slice(0, MAX_FIELD_LENGTH) : null;
-  const safe: PhoenixProviderError = {
+  const safe: RepairProviderError = {
     message: scrubSecrets(error.message),
     type: clip(error.type),
     param: clip(error.param),

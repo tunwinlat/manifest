@@ -5,7 +5,7 @@ import type { Plugin } from 'vite';
 /**
  * Serves the hosted Wingman SPA from a loopback origin during `vite serve`.
  *
- * The drawer used to iframe `https://wingman.manifest.build` directly and pass
+ * The drawer used to iframe a hosted SPA directly and pass
  * it the dashboard's own origin as the gateway to test. That stopped working:
  * a public HTTPS page reaching `http://localhost:<port>` is a local-network
  * request, which Chrome (≥ 138) gates behind the Local Network Access

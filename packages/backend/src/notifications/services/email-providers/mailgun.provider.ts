@@ -18,7 +18,7 @@ export class MailgunProvider implements EmailProvider {
   constructor(config: EmailProviderConfig) {
     this.apiKey = config.apiKey;
     this.domain = config.domain ?? '';
-    this.defaultFrom = config.fromEmail ?? 'noreply@manifest.build';
+    this.defaultFrom = config.fromEmail ?? 'noreply@localhost';
   }
 
   async send(opts: SendEmailOptions): Promise<boolean> {

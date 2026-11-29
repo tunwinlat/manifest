@@ -84,7 +84,7 @@ describe('ModelParamsAffordance', () => {
     expect(link.textContent).toBe('Request parameters for this model');
     const url = new URL(link.href);
     expect(`${url.origin}${url.pathname}`).toBe(
-      'https://github.com/mnfst/modelparams.dev/issues/new',
+      'https://github.com/tunwinlat/manifest/issues/new',
     );
     expect(url.searchParams.get('template')).toBeNull();
     expect(url.searchParams.get('title')).toBe('Parameters: openai/gpt-4o');

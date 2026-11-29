@@ -3,7 +3,7 @@ services:
     name: manifest
     runtime: image
     image:
-      url: docker.io/manifestdotbuild/manifest:6
+      url: ghcr.io/tunwinlat/manifest:latest
     plan: starter
     numInstances: 1
     healthCheckPath: /api/v1/health
