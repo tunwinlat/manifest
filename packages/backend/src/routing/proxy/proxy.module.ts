@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { GodmodeModule } from '../godmode/godmode.module';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AgentMessage } from '../../entities/agent-message.entity';
 import { CustomProvider } from '../../entities/custom-provider.entity';
@@ -33,6 +34,7 @@ import { ContentGuardrailsModule } from '../content-guardrails/content-guardrail
 
 @Module({
   imports: [
+    GodmodeModule,
     TypeOrmModule.forFeature([AgentMessage, CustomProvider, ReasoningContentCacheEntry]),
     ContentGuardrailsModule,
     RoutingCoreModule,

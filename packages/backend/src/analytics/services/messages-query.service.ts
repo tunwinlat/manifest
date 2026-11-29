@@ -565,7 +565,7 @@ export class MessagesQueryService {
     qb.leftJoin(AgentMessage, 'at', 'at.request_id = r.id');
     const rank = `CASE WHEN ${sqlIsSuccessStatus('at.status')} THEN 3 WHEN NOT COALESCE(at.superseded, false) AND at.status NOT IN ('fallback_error', 'auto_fixed') THEN 2 ELSE 1 END`;
     const picked = (column: string): string =>
-      `(ARRAY_AGG(${column} ORDER BY at.attempt_number DESC NULLS LAST, ${rank} DESC, at.timestamp DESC, at.id DESC) FILTER (WHERE at.id IS NOT NULL))[1]`;
+      `(ARRAY_AGG(${column} ORDER BY CASE WHEN at.routing_reason IN ('godmode:classic', 'godmode:ultraplinian', 'godmode:consortium') THEN 1 ELSE 0 END DESC, at.attempt_number DESC NULLS LAST, ${rank} DESC, at.timestamp DESC, at.id DESC) FILTER (WHERE at.id IS NOT NULL))[1]`;
     const safeCost = sqlSanitizeCost('at.cost_usd');
     qb.leftJoin(CustomProvider, 'cp', CUSTOM_PROVIDER_JOIN_CONDITION)
       .select('r.id', 'id')

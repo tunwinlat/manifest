@@ -66,12 +66,15 @@ import NoConnectionsPrompt from '../components/NoConnectionsPrompt.jsx';
 import '../styles/routing.css';
 import { loadSharedConnections, sharedConnections } from '../services/shared-connections.js';
 import type { SharedConnection } from '../services/api/sharing.js';
+import { getGodmode } from '../services/api/godmode.js';
+import { GODMODE_LABELS } from 'manifest-shared';
 
 const Routing: Component = () => {
   const params = useParams<{ agentName: string }>();
   const location = useLocation<{ openProviders?: boolean }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const agentName = () => decodeURIComponent(params.agentName);
+  const [godmode] = createResource(agentName, getGodmode);
 
   // Newly created agents land on this tab; show the setup modal here too (it
   // used to live only on Overview). The open gate keys off a persistent
@@ -586,6 +589,14 @@ const Routing: Component = () => {
         name="description"
         content={`Configure model routing for ${agentDisplayName() ?? agentName()}.`}
       />
+
+      <Show when={!godmode.error && godmode()?.config.enabled}>
+        <div class="settings-card" role="status" style="padding: 16px; margin-bottom: 16px;">
+          GODMOD3 {GODMODE_LABELS[godmode()!.config.mode]} is routing this harness through its
+          subscriptions. Manual routing resumes when GODMOD3 is disabled.{' '}
+          <a href={`/harnesses/${encodeURIComponent(agentName())}/settings`}>Manage GODMOD3</a>
+        </div>
+      </Show>
 
       <Show
         when={connectedProviders() !== undefined && enabledProviders() !== undefined}

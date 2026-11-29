@@ -89,6 +89,41 @@ describe('ProxyMessageRecorder', () => {
   });
 
   describe('pending Attempt lifecycle', () => {
+    it('records an ensemble candidate without finalizing its parent Request', async () => {
+      const persistRequest = jest.spyOn(recorder as never, 'persistRequest' as never);
+      await recorder.recordSuccessMessage(
+        ctx,
+        'gpt',
+        'default',
+        'godmode:ultraplinian:candidate',
+        { prompt_tokens: 3, completion_tokens: 5 },
+        {
+          attemptOnly: true,
+          requestId: 'req',
+          provider: 'openai',
+          authType: 'subscription',
+          attempt: {
+            id: 'candidate',
+            attemptNumber: 2,
+            startedAtMs: 1000,
+            startedAt: '',
+            completedAtMs: 1100,
+            pendingWrite: Promise.resolve(true),
+          },
+        },
+      );
+      expect(persistRequest).not.toHaveBeenCalled();
+      expect(updateMock).toHaveBeenCalledWith(
+        { id: 'candidate' },
+        expect.objectContaining({
+          status: 'success',
+          input_tokens: 3,
+          output_tokens: 5,
+          duration_ms: 100,
+        }),
+      );
+    });
+
     it('inserts pending connection metadata and completes the same row', async () => {
       const attempt: ProviderAttemptRef = {
         id: 'attempt-pending',

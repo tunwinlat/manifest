@@ -271,6 +271,8 @@ export interface FallbackSuccessOpts extends HeaderTierRef {
 }
 
 export interface SuccessMessageOpts extends HeaderTierRef {
+  /** Parallel ensemble candidates only write their own Attempt. */
+  attemptOnly?: boolean;
   requestId?: string;
   attemptNumber?: number;
   attempt?: ProviderAttemptRef;
@@ -1382,7 +1384,8 @@ export class ProxyMessageRecorder implements OnModuleDestroy {
       header_tier_color: headerTierColor ?? null,
       ...autofixColumns(autofix, 'retry'),
     });
-    await this.persistRequest(ctx, requestId, requestRow, true, autofix, apiMode);
+    if (!opts?.attemptOnly)
+      await this.persistRequest(ctx, requestId, requestRow, true, autofix, apiMode);
     await this.persistAttempt(requestRow, attempt);
     this.eventBus.emit(ctx.tenantId, 'message', ctx.userId);
   }

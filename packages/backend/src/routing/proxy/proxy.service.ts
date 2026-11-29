@@ -1,4 +1,7 @@
-import { Injectable, Logger, HttpStatus } from '@nestjs/common';
+import { Injectable, Logger, HttpStatus, Optional } from '@nestjs/common';
+import { GodmodeService } from '../godmode/godmode.service';
+import { GodmodeRunner } from '../godmode/godmode.runner';
+import type { ModelRoute } from 'manifest-shared';
 import { ConfigService } from '@nestjs/config';
 import { ResolveService } from '../resolve/resolve.service';
 import { ModelDiscoveryService } from '../../model-discovery/model-discovery.service';
@@ -252,9 +255,11 @@ export class ProxyService {
     private readonly modelParamsService: AgentModelParamsService,
     private readonly providerParamSpecs: ProviderParamSpecService,
     private readonly autofixService: AutofixService,
+    @Optional() private readonly godmode?: GodmodeService,
+    @Optional() private readonly godmodeRunner?: GodmodeRunner,
   ) {}
 
-  async proxyRequest(opts: ProxyRequestOptions): Promise<ProxyResult> {
+  async proxyRequest(opts: ProxyRequestOptions, godmodeRoute?: ModelRoute): Promise<ProxyResult> {
     const {
       agentId,
       tenantId,
@@ -284,16 +289,102 @@ export class ProxyService {
       return buildFriendlyResponse(limitMessage, body.stream === true, 'limit_exceeded', 'M200');
     }
 
-    const resolved = await this.resolveRouting(
-      agentId,
-      tenantId,
-      routingSource,
-      resolveRoutingChatBody,
-      sessionMomentumKey,
-      specificityOverride,
-      headers,
-      apiMode,
-    );
+    if (!godmodeRoute && this.godmode && this.godmodeRunner) {
+      const config = await this.godmode.configForAgent(agentId, tenantId);
+      if (config.enabled) {
+        const chatBody = resolveChatBody ? await resolveChatBody() : body;
+        const plan = await this.godmode.plan(agentId, tenantId, chatBody, config);
+        if (!plan.routes.length) return this.buildNoProviderResult(body.stream === true, agentName);
+        return this.godmodeRunner.run(
+          plan,
+          { ...chatBody, stream: body.stream === true },
+          async (candidate, candidateBody, candidateSignal) => {
+            const attempts: ProviderAttemptRef[] = [];
+            try {
+              const result = await this.proxyRequest(
+                {
+                  ...opts,
+                  body: candidateBody,
+                  routingBody: undefined,
+                  apiMode: 'chat_completions',
+                  sessionMomentumKey: undefined,
+                  signal: candidateSignal,
+                  startProviderAttempt: startProviderAttempt
+                    ? (start) => {
+                        const attempt = startProviderAttempt(start);
+                        attempts.push(attempt);
+                        return attempt;
+                      }
+                    : undefined,
+                },
+                candidate,
+              );
+              const raw = await result.forward.response.clone().text();
+              await result.forward.attempt?.finishRecording?.(recordingResponseFromText(raw));
+              return result;
+            } catch (error) {
+              await Promise.all(
+                attempts.map(async (attempt) => {
+                  attempt.completedAtMs ??= Date.now();
+                  await attempt.finishRecording?.();
+                  if (candidateSignal?.aborted) await attempt.completeCancelled?.();
+                  else
+                    await attempt.completeFailure?.({
+                      status: 502,
+                      errorBody: 'GODMOD3 provider call failed',
+                      superseded: true,
+                    });
+                }),
+              );
+              throw error;
+            }
+          },
+          signal,
+          (completion, result) => {
+            const signatures = completion._extractedSignatures as
+              Array<{ toolCallId: string; signature: string }> | undefined;
+            for (const entry of signatures ?? [])
+              this.signatureCache.store(sessionCacheKey, entry.toolCallId, entry.signature);
+            const extracted = completion._extractedThinkingBlocks as
+              | { firstToolUseId: string; blocks: import('./thinking-block-cache').ThinkingBlock[] }
+              | undefined;
+            if (extracted)
+              this.thinkingCache.store(
+                sessionCacheKey,
+                extracted.firstToolUseId,
+                extracted.blocks,
+                {
+                  provider: result.meta.provider,
+                  model: result.meta.model,
+                  authType: result.meta.auth_type,
+                },
+              );
+          },
+        );
+      }
+    }
+
+    const resolved: ResolvedRouting = godmodeRoute
+      ? {
+          tier: 'default',
+          route: godmodeRoute,
+          fallback_routes: null,
+          reason: 'godmode',
+          confidence: 1,
+          score: 0,
+          response_mode: 'buffered',
+          output_modality: 'text',
+        }
+      : await this.resolveRouting(
+          agentId,
+          tenantId,
+          routingSource,
+          resolveRoutingChatBody,
+          sessionMomentumKey,
+          specificityOverride,
+          headers,
+          apiMode,
+        );
     const responseMode = resolved.response_mode ?? DEFAULT_RESPONSE_MODE;
     const stream = body.stream === true || responseMode === 'stream';
     if (!resolved.route) {
@@ -497,7 +588,7 @@ export class ProxyService {
     const retryWireBody = forward.retryWireBody;
     const autofixApiMode = wireApiMode ?? apiMode;
     const autofixAttempt =
-      wireRequestBody && retryWireBody && (wireApiMode || wireFormat)
+      !godmodeRoute && wireRequestBody && retryWireBody && (wireApiMode || wireFormat)
         ? await this.autofixService.maybeHeal({
             forward,
             agentId,

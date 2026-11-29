@@ -344,6 +344,25 @@ export class ProxyController {
         this.recorder
           .completePendingProviderFailure(attempt, status, errorBody, superseded)
           .catch((e) => this.logger.warn(`Failed to complete Provider Attempt: ${e}`));
+      attempt.completeCancelled = () => this.recorder.cancelPendingProviderAttempts([attempt]);
+      attempt.completeSuccess = ({ usage, requestParams, reason }) =>
+        this.recorder
+          .recordSuccessMessage(req.ingestionContext, start.model, 'default', reason, usage, {
+            attemptOnly: true,
+            requestId,
+            attempt,
+            provider: start.provider,
+            authType: start.authType,
+            providerKeyLabel: start.keyLabel,
+            tenantProviderId: start.tenantProviderId,
+            requestParams,
+            traceId,
+            sessionKey,
+            callerAttribution,
+            requestHeaders,
+            apiMode,
+          })
+          .catch((e) => this.logger.warn(`Failed to complete GODMOD3 Provider Attempt: ${e}`));
       return attempt;
     };
 

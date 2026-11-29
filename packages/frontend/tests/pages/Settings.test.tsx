@@ -83,7 +83,8 @@ vi.mock("../../src/services/recent-agents.js", () => ({
   markAgentCreated: (...args: unknown[]) => mockMarkAgentCreated(...args),
 }));
 
-vi.mock("manifest-shared", () => ({
+vi.mock("manifest-shared", async (importOriginal) => ({
+  ...await importOriginal<typeof import('manifest-shared')>(),
   AGENT_CATEGORIES: ["personal", "app", "coding"],
   platformIcon: (plat: string | null, cat: string | null) => {
     if (!plat) return undefined;
