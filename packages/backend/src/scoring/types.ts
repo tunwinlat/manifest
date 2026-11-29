@@ -37,6 +37,7 @@ export type { Tier } from 'manifest-shared';
 type Tier = _Tier;
 
 export type ScoringReason =
+  | 'godmode'
   | 'scored'
   | 'formal_logic_override'
   | 'tool_detected'

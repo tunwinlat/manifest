@@ -51,6 +51,9 @@ export class Agent {
   @Column('jsonb', { nullable: true })
   content_guardrails!: object | null;
 
+  @Column('jsonb', { nullable: true })
+  godmode!: object | null;
+
   @ManyToOne(() => Tenant, (t) => t.agents, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'tenant_id' })
   tenant!: Tenant;

@@ -8,6 +8,8 @@ import {
   type ProviderParamSpecCatalog,
 } from 'manifest-shared';
 import { ProxyService } from '../proxy.service';
+import { GodmodeRunner } from '../../godmode/godmode.runner';
+import type { GodmodeService } from '../../godmode/godmode.service';
 import type { ResolveService } from '../../resolve/resolve.service';
 import type { ProviderKeyService } from '../../routing-core/provider-key.service';
 import type { OpenaiOauthService } from '../../oauth/openai/openai-oauth.service';
@@ -126,6 +128,7 @@ describe('ProxyService — orchestration', () => {
   let autofixService: { maybeHeal: jest.Mock };
   let svc: ProxyService;
   let modelDiscovery: jest.Mocked<Pick<ModelDiscoveryService, 'getModelsForAgent'>>;
+  let godmode: { configForAgent: jest.Mock; plan: jest.Mock };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -206,6 +209,10 @@ describe('ProxyService — orchestration', () => {
       list: jest.fn().mockResolvedValue(specCatalog),
     };
     autofixService = { maybeHeal: jest.fn().mockResolvedValue(null) };
+    godmode = {
+      configForAgent: jest.fn().mockResolvedValue({ enabled: false, mode: 'classic' }),
+      plan: jest.fn(),
+    };
 
     svc = new ProxyService(
       resolveService as unknown as ResolveService,
@@ -226,6 +233,8 @@ describe('ProxyService — orchestration', () => {
       modelParamsService as unknown as AgentModelParamsService,
       providerParamSpecs as unknown as ProviderParamSpecService,
       autofixService as unknown as AutofixService,
+      godmode as unknown as GodmodeService,
+      new GodmodeRunner(),
     );
   });
 
@@ -240,6 +249,100 @@ describe('ProxyService — orchestration', () => {
     tenantId: 'tenant-1',
     agentName: 'demo-agent',
     ...overrides,
+  });
+
+  describe('GODMOD3 integration', () => {
+    it('automatically uses the subscription route despite a caller model name', async () => {
+      const selectedRoute = { ...route('anthropic', 'subscription', 'claude'), keyLabel: 'Pro' };
+      godmode.configForAgent.mockResolvedValue({ enabled: true, mode: 'ultraplinian' });
+      godmode.plan.mockResolvedValue({
+        config: { enabled: true, mode: 'ultraplinian' },
+        routes: [selectedRoute],
+      });
+      fallbackService.tryForwardToProvider.mockResolvedValue({
+        response: Response.json({
+          id: 'chat',
+          model: 'claude',
+          choices: [{ message: { role: 'assistant', content: 'Answer' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 1, completion_tokens: 1 },
+        }),
+        isGoogle: false,
+        isAnthropic: false,
+        isChatGpt: false,
+      });
+      const result = await svc.proxyRequest(
+        baseOpts({
+          body: { model: 'caller-default', messages: [{ role: 'user', content: 'hi' }] },
+        }),
+      );
+      expect(result.meta.reason).toBe('godmode:ultraplinian');
+      expect(fallbackService.tryForwardToProvider).toHaveBeenCalledWith(
+        expect.objectContaining({
+          provider: 'anthropic',
+          authType: 'subscription',
+          providerKeyLabel: 'Default',
+          stream: false,
+        }),
+      );
+      expect(resolveService.resolve).not.toHaveBeenCalled();
+      expect(autofixService.maybeHeal).not.toHaveBeenCalled();
+      expect(godmode.configForAgent).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns the existing no-provider response for an empty subscription pool', async () => {
+      godmode.configForAgent.mockResolvedValue({ enabled: true, mode: 'classic' });
+      godmode.plan.mockResolvedValue({ config: { enabled: true, mode: 'classic' }, routes: [] });
+      const result = await svc.proxyRequest(baseOpts());
+      expect(result.meta.manifest_error_code).toBe('M101');
+      expect(fallbackService.tryForwardToProvider).not.toHaveBeenCalled();
+    });
+
+    it('cancels and finishes losing provider attempts when Classic aborts them', async () => {
+      godmode.configForAgent.mockResolvedValue({ enabled: true, mode: 'classic' });
+      godmode.plan.mockResolvedValue({
+        config: { enabled: true, mode: 'classic' },
+        routes: [
+          route('anthropic', 'subscription', 'slow'),
+          route('anthropic', 'subscription', 'fast'),
+        ],
+      });
+      const completeCancelled = jest.fn().mockResolvedValue(undefined);
+      const finishRecording = jest.fn().mockResolvedValue(undefined);
+      fallbackService.tryForwardToProvider.mockImplementation(async (opts) => {
+        const attempt = opts.startProviderAttempt!({ provider: opts.provider, model: opts.model });
+        if (opts.model === 'slow')
+          return new Promise((_resolve, reject) =>
+            opts.signal!.addEventListener('abort', () => reject(new Error('aborted')), {
+              once: true,
+            }),
+          );
+        return {
+          response: Response.json({
+            choices: [{ message: { role: 'assistant', content: 'Answer' }, finish_reason: 'stop' }],
+          }),
+          isGoogle: false,
+          isAnthropic: false,
+          isChatGpt: false,
+          attempt,
+        };
+      });
+      const selected = await svc.proxyRequest(
+        baseOpts({
+          startProviderAttempt: ({ model }) => ({
+            id: model,
+            attemptNumber: 1,
+            startedAtMs: 1,
+            startedAt: '',
+            pendingWrite: Promise.resolve(true),
+            completeCancelled,
+            finishRecording,
+          }),
+        }),
+      );
+      expect(selected.meta.model).toBe('fast');
+      expect(completeCancelled).toHaveBeenCalledTimes(1);
+      expect(finishRecording).toHaveBeenCalled();
+    });
   });
 
   describe('payload validation', () => {

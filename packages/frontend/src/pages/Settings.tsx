@@ -8,6 +8,7 @@ import SetupStepAddProvider from '../components/SetupStepAddProvider.jsx';
 import SetupModal from '../components/SetupModal.jsx';
 import SettingsAutofixSection from './SettingsAutofixSection.jsx';
 import SettingsRecordingSection from './SettingsRecordingSection.jsx';
+import SettingsGodmodeSection from './SettingsGodmodeSection.jsx';
 import { agentDisplayName } from '../services/agent-display-name.js';
 import { installOrigin } from '../services/install-endpoints.js';
 import {
@@ -152,6 +153,7 @@ const Settings: Component = () => {
         Rename your agent, manage API keys, and view setup instructions
       </p>
 
+      <SettingsGodmodeSection agentName={agentName} />
       {/* -- Harness Name ------------------------------ */}
       <div class="settings-card">
         <div class="settings-card__row">

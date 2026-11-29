@@ -207,3 +207,10 @@ export {
   isReservedCustomProviderAlias,
   normalizeCustomProviderAlias,
 } from './custom-provider-alias';
+export {
+  GODMODE_MODES,
+  GODMODE_MODELS_LIMIT,
+  GODMODE_LABELS,
+  GODMODE_DESCRIPTIONS,
+} from './godmode';
+export type { GodmodeMode, GodmodeConfig } from './godmode';

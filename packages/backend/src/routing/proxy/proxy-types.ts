@@ -4,6 +4,8 @@ import { ProviderEndpoint } from './provider-endpoints';
 import type { AttemptRecordingCapture } from './attempt-recording-capture';
 import type { ThinkingBlock, ThinkingBlockRouteContext } from './thinking-block-cache';
 import { CallerAttribution } from './caller-classifier';
+import type { RequestParamDefaults } from 'manifest-shared';
+import type { StreamUsage } from './stream-writer';
 
 /**
  * Optional lookup to re-inject cached thought_signature values that were
@@ -69,6 +71,13 @@ export interface ProviderAttemptRef {
     errorBody: string;
     superseded: boolean;
   }) => Promise<void>;
+  /** Finish a successful parallel call without changing the logical Request outcome. */
+  completeSuccess?: (success: {
+    usage: StreamUsage;
+    requestParams?: RequestParamDefaults | null;
+    reason: string;
+  }) => Promise<void>;
+  completeCancelled?: () => Promise<void>;
   /** Capture owned by this exact provider call, never by the parent Request. */
   recordingCapture?: AttemptRecordingCapture;
   startRecording?: (recording: ProviderAttemptRecordingStart) => void;

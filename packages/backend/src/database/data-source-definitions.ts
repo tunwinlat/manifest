@@ -4,6 +4,7 @@
 // the exact same migration set. Using an explicit array (not a dist glob) keeps
 // stale compiled .js from deleted migrations out of the run (deleteOutDir is off).
 import { AgentMessage } from '../entities/agent-message.entity';
+import { AddGodmode1803200000000 } from './migrations/1803200000000-AddGodmode';
 import { ManifestRequest } from '../entities/request.entity';
 import { ApiKey } from '../entities/api-key.entity';
 import { Tenant } from '../entities/tenant.entity';
@@ -360,4 +361,5 @@ export const migrations = [
   CoverRequestsLogFilters1803000000000,
   CoverHarnessRequestsIndex1803100000000,
   AddMultiUser1803150000000,
+  AddGodmode1803200000000,
 ];
